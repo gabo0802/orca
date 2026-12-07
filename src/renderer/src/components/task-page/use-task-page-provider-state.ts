@@ -12,6 +12,11 @@ import type {
 } from '../../../../shared/gitlab/gitlab-types'
 import { getRepoBackedTaskEmptyState } from './task-page-empty-state'
 import { isGitLabIssueFilter, isGitLabMRFilter } from './task-page-source-context'
+import {
+  loadGitLabTaskView,
+  saveGitLabTaskView,
+  type GitLabTaskView
+} from './gitlab/gitlab-task-view-storage'
 export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel) {
   const {
     settings,
@@ -63,8 +68,14 @@ export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel)
   const [githubMode, setGithubMode] = useState<'items' | 'project'>('items')
 
   // Like Linear, fetch GitLab directly for the primary repo without GitHub’s workItemsCache/aggregation path.
-  const [gitlabFilter, setGitlabFilter] = useState<GitLabTaskFilter | GitLabIssueFilter>('opened')
-  const [gitlabMRInvolvement, setGitlabMRInvolvement] = useState<GitLabMRInvolvement | null>(null)
+  // Seed from the saved view so the first list request already carries it.
+  const [savedGitlabTaskView] = useState(loadGitLabTaskView)
+  const [gitlabFilter, setGitlabFilter] = useState<GitLabTaskFilter | GitLabIssueFilter>(
+    savedGitlabTaskView.filter
+  )
+  const [gitlabMRInvolvement, setGitlabMRInvolvement] = useState<GitLabMRInvolvement | null>(
+    savedGitlabTaskView.mrInvolvement
+  )
   const [gitlabItems, setGitlabItems] = useState<GitLabWorkItem[]>([])
   const [gitlabListQueryKey, setGitlabListQueryKey] = useState<string | null>(null)
   const [gitlabLoading, setGitlabLoading] = useState(false)
@@ -72,7 +83,7 @@ export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel)
   const [gitlabRefreshNonce, setGitlabRefreshNonce] = useState(0)
   const gitlabDialogItem = pageData.openGitLabWorkItem ?? null
 
-  const [gitlabView, setGitlabView] = useState<'issues' | 'mrs' | 'todos'>('mrs')
+  const [gitlabView, setGitlabView] = useState<GitLabTaskView>(savedGitlabTaskView.view)
   const [gitlabTodos, setGitlabTodos] = useState<GitLabTodo[]>([])
   const [gitlabTodosLoading, setGitlabTodosLoading] = useState(false)
   const gitlabEmptyState = useMemo(
@@ -95,6 +106,13 @@ export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel)
   if (!gitlabFilterIsValid) {
     setGitlabFilter('opened')
   }
+  useEffect(() => {
+    saveGitLabTaskView({
+      view: gitlabView,
+      filter: activeGitlabFilter,
+      mrInvolvement: gitlabMRInvolvement
+    })
+  }, [activeGitlabFilter, gitlabMRInvolvement, gitlabView])
   const displayedGitLabItems = useMemo(() => {
     if (gitlabView === 'issues') {
       return gitlabItems.filter((item) => item.type === 'issue')
