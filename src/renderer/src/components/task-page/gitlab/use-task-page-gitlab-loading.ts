@@ -16,11 +16,13 @@ import type { GitLabWorkItem, GitLabTodo } from '../../../../../shared/gitlab/gi
 import { getTaskPageRepoSourceContext } from '../../../lib/work-items/task-repo-source-context'
 import { isGitLabIssueFilter, isGitLabMRFilter } from '../task-page-source-context'
 import { gitLabListQueryKey } from './gitlab-list-query-key'
+import { recordMRFirstPages, type MRRepoPage } from './mr-board/gitlab-mr-pagination-store'
+import { fetchGitLabMRFirstPage } from './mr-board/fetch-gitlab-mr-first-page'
 
 // Leave headroom below the runtime RPC foreground concurrency of eight for sidebar and other callers.
 export const GITLAB_TASK_FETCH_CONCURRENCY = 6
 
-function gitLabTaskRepoSelector(repo: Repo): GitLabDialogRepoSelector {
+export function gitLabTaskRepoSelector(repo: Repo): GitLabDialogRepoSelector {
   return {
     repoPath: repo.path,
     repoId: repo.id,
@@ -120,6 +122,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
       return
     }
     let stale = false
+    const firstPages: MRRepoPage[] = []
     // One answer per runtime and capability for this refresh, so N projects on one server probe it once.
     const capabilityChecks: GitLabCapabilityChecks = new Map()
     setGitlabLoading(true)
@@ -153,33 +156,18 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
                 }
               })
           }
-        : (repo: (typeof eligibleRepos)[0]) => {
-            const selector = gitLabTaskRepoSelector(repo)
-            return gitLabApiFor(selector, { capabilityChecks })
-              .listMRs({
-                ...selector,
+        : (repo: (typeof eligibleRepos)[0]) =>
+            fetchGitLabMRFirstPage(
+              repo,
+              gitLabTaskRepoSelector(repo),
+              {
                 state: activeMRFilter ?? 'opened',
-                ...(gitlabMRInvolvement ? { involvement: gitlabMRInvolvement } : {}),
-                ...(gitlabMRDraft ? { draft: gitlabMRDraft } : {}),
-                page: 1,
-                perPage: 50
-              })
-              .then((result) => {
-                const typed = result as {
-                  items: GitLabWorkItem[]
-                  error?: {
-                    type?: string
-                    message: string
-                  }
-                }
-                const error = typed.error?.type === 'not_found' ? undefined : typed.error
-                return {
-                  repo,
-                  items: typed.items,
-                  error
-                }
-              })
-          }
+                involvement: gitlabMRInvolvement,
+                draft: gitlabMRDraft
+              },
+              capabilityChecks,
+              firstPages
+            )
     recheckUnreachableTaskSourceHosts(userRefresh ? { force: true } : undefined)
     const isOnUnreachableHost = (repo: Repo): boolean => {
       const hostId = getTaskPageRepoSourceContext(repo, 'gitlab')?.hostId
@@ -230,6 +218,10 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
           }
         }
         merged.sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
+        if (gitlabView === 'mrs') {
+          // Fork: the MR board's Load more continues each repo from these first pages.
+          recordMRFirstPages(currentListQueryKey, firstPages)
+        }
         setGitlabItems(merged)
         setGitlabListQueryKey(currentListQueryKey)
         // Show failures only when no usable rows remain; mixed selections may include non-GitLab repos.

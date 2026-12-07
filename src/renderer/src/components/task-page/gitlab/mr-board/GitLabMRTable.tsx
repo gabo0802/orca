@@ -17,6 +17,7 @@ import {
   MRStateIcon
 } from './GitLabMRRowCells'
 import { useGitLabMRBoard } from './use-gitlab-mr-board'
+import { GitLabMRLoadMore } from './GitLabMRLoadMore'
 
 // Wide lists show facts in columns; narrow ones (detail pane open) fold them under the title.
 const GRID =
@@ -248,6 +249,7 @@ export function GitLabMRTable({ model }: { model: TaskPageComposerActionsModel }
             />
           ))}
         </div>
+        <GitLabMRLoadMore model={model} loadedCount={board.loadedCount} />
       </RailPageScroll>
     </div>
   )
