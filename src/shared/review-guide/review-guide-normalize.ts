@@ -1,4 +1,5 @@
 import { REVIEW_GUIDE_MAX_STOPS } from './review-guide-prompt'
+import { joinWrappedJsonStrings } from './review-guide-json-repair'
 import type {
   ReviewGuide,
   ReviewGuideChangedFile,
@@ -64,8 +65,18 @@ function objectEnd(raw: string, start: number): number {
   return -1
 }
 
+function withoutTrailingCommas(source: string): string {
+  return source.replace(/,(\s*[}\]])/g, '$1')
+}
+
 function parseLenient(candidate: string): unknown {
-  for (const source of [candidate, candidate.replace(/,(\s*[}\]])/g, '$1')]) {
+  const unwrapped = joinWrappedJsonStrings(candidate)
+  for (const source of [
+    candidate,
+    withoutTrailingCommas(candidate),
+    unwrapped,
+    withoutTrailingCommas(unwrapped)
+  ]) {
     try {
       const parsed: unknown = JSON.parse(source)
       return parsed
