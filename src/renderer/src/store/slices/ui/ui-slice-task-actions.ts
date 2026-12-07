@@ -1,5 +1,6 @@
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { findPrevLiveNonTaskStackHistoryIndex } from './workspace-navigation-history'
+import { resolveTaskPageOpenData } from './task-page-resume-data'
 import { hasFeatureInteraction } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import {
   normalizeVisibleTaskProviders,
@@ -32,7 +33,8 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
     taskListPosition: null,
     githubTaskDrawerWorkItem: null,
     newWorkspaceDraft: null,
-    openTaskPage: (data = {}, options = {}) => {
+    openTaskPage: (requested = {}, options = {}) => {
+      const data = resolveTaskPageOpenData(requested, get())
       if (options.recordTasksInteraction !== false) {
         const wasTasksPreviouslyInteracted = hasFeatureInteraction(
           get().featureInteractions,

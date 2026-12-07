@@ -15,6 +15,7 @@ import { hasBoundedCommentBodyText } from '@/lib/source-control/review/comments/
 import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
 import type { GitLabWorkItem } from '../../../../shared/gitlab/gitlab-types'
 import { normalizeGitLabLabels, StateBadge } from './gitlab-item-dialog-parts'
+import { useRememberedGitLabTab } from './gitlab-item-dialog-memory'
 import { GitLabConversationTab } from './gitlab-conversation-tab'
 import { GitLabDescriptionTab } from './gitlab-description-tab'
 import { GitLabFilesTab } from './gitlab-files-tab'
@@ -52,6 +53,7 @@ export function GitLabItemDialogView({
   updateCommentDraft
 }: Props) {
   const t = useTranslate()
+  const [tab, setTab] = useRememberedGitLabTab(state.detailsOwner, 'description')
   const { actionInFlight, commentDraft, commentSubmitting, details, error, loading } = state
   const Icon = item?.type === 'mr' ? GitMerge : CircleDot
   const prefix = item?.type === 'mr' ? '!' : '#'
@@ -145,7 +147,7 @@ export function GitLabItemDialogView({
               </div>
             </header>
 
-            <Tabs defaultValue="description" className="flex min-h-0 flex-1 flex-col">
+            <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
               <TabsList className="mx-5 mt-3 self-start">
                 <TabsTrigger value="description">
                   {t('auto.components.GitLabItemDialog.908d8d2a73', 'Description')}
