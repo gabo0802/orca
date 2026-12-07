@@ -4,12 +4,9 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { RailPageRefreshButton } from '@/components/rail-page/RailPageHeader'
 import { RailPageFilterButton, RailPageViews } from '@/components/rail-page/RailPageToolbar'
-import {
-  getGitLabMRDraftFilters,
-  getGitLabMRInvolvementFilters
-} from '@/components/task-page/task-page-localized-options'
 import { TaskPageListBands } from '../ListBands'
 import { TaskPageRepositoryScope } from '../RepositoryScope'
+import { GitLabMRBoardBar } from './mr-board/GitLabMRBoardBar'
 
 function FilterChip({
   label,
@@ -45,18 +42,13 @@ export function TaskPageGitLabFilters({
   const t = useTranslate()
   const {
     gitLabIssueFilters,
-    gitLabMRFilters,
     setGitlabFilter,
     gitlabLoading,
     setGitlabRefreshNonce,
     gitlabView,
     setGitlabView,
     gitlabTodosLoading,
-    activeGitlabFilter,
-    gitlabMRInvolvement,
-    setGitlabMRInvolvement,
-    gitlabMRDraft,
-    setGitlabMRDraft
+    activeGitlabFilter
   } = model
   const refresh = (
     <RailPageRefreshButton
@@ -69,67 +61,28 @@ export function TaskPageGitLabFilters({
       onRefresh={() => setGitlabRefreshNonce((n) => n + 1)}
     />
   )
+  // Fork: merge requests use the always-visible board bar instead of this popover.
   const controls =
-    gitlabView !== 'todos' ? (
+    gitlabView === 'issues' ? (
       <Popover>
         <PopoverTrigger asChild>
-          <RailPageFilterButton
-            activeCount={
-              Number(activeGitlabFilter !== 'opened') +
-              Number(gitlabView === 'mrs' && gitlabMRInvolvement !== null) +
-              Number(gitlabView === 'mrs' && gitlabMRDraft !== null)
-            }
-          />
+          <RailPageFilterButton activeCount={Number(activeGitlabFilter !== 'opened')} />
         </PopoverTrigger>
         <PopoverContent align="end">
           <div className="flex flex-wrap items-center gap-2 p-2">
             <div className="flex flex-wrap gap-2">
-              {(gitlabView === 'issues' ? gitLabIssueFilters : gitLabMRFilters).map(
-                ({ id, label }) => (
-                  <FilterChip
-                    key={id}
-                    label={label}
-                    active={activeGitlabFilter === id}
-                    onSelect={() => {
-                      setGitlabFilter(id)
-                      setGitlabRefreshNonce((n) => n + 1)
-                    }}
-                  />
-                )
-              )}
+              {gitLabIssueFilters.map(({ id, label }) => (
+                <FilterChip
+                  key={id}
+                  label={label}
+                  active={activeGitlabFilter === id}
+                  onSelect={() => {
+                    setGitlabFilter(id)
+                    setGitlabRefreshNonce((n) => n + 1)
+                  }}
+                />
+              ))}
             </div>
-            {gitlabView === 'mrs' ? (
-              <>
-                <span aria-hidden className="h-4 w-px bg-border/60" />
-                <div className="flex flex-wrap gap-2">
-                  {getGitLabMRInvolvementFilters().map(({ id, label }) => (
-                    <FilterChip
-                      key={id ?? 'everyone'}
-                      label={label}
-                      active={gitlabMRInvolvement === id}
-                      onSelect={() => {
-                        setGitlabMRInvolvement(id)
-                        setGitlabRefreshNonce((n) => n + 1)
-                      }}
-                    />
-                  ))}
-                </div>
-                <span aria-hidden className="h-4 w-px bg-border/60" />
-                <div className="flex flex-wrap gap-2">
-                  {getGitLabMRDraftFilters().map(({ id, label }) => (
-                    <FilterChip
-                      key={id ?? 'all'}
-                      label={label}
-                      active={gitlabMRDraft === id}
-                      onSelect={() => {
-                        setGitlabMRDraft(id)
-                        setGitlabRefreshNonce((n) => n + 1)
-                      }}
-                    />
-                  ))}
-                </div>
-              </>
-            ) : null}
           </div>
         </PopoverContent>
       </Popover>
@@ -153,6 +106,7 @@ export function TaskPageGitLabFilters({
       }
       actions={refresh}
       controls={controls}
+      notices={gitlabView === 'mrs' ? <GitLabMRBoardBar model={model} /> : undefined}
     />
   )
 }

@@ -191,6 +191,31 @@ export type GitLabWorkItem = {
   mergeable?: MRMergeableState
   reviewDecision?: HostedReviewDecision
   reviewerCount?: number
+  /** MR list rows only: pipeline, approval and size facts read in one GraphQL pass. */
+  listInsights?: GitLabMRListInsights
+}
+
+export type GitLabMRPipelineStatus =
+  | 'success'
+  | 'failed'
+  | 'running'
+  | 'pending'
+  | 'manual'
+  | 'canceled'
+  | 'skipped'
+  | 'none'
+
+export type GitLabMRListInsights = {
+  pipeline: GitLabMRPipelineStatus
+  /** Null when the instance does not expose required approvals (e.g. GitLab Free). */
+  approvalsRequired: number | null
+  approvalsGiven: number
+  approvedByViewer: boolean
+  viewerIsReviewer: boolean
+  viewerIsAuthor: boolean
+  additions: number | null
+  deletions: number | null
+  files: number | null
 }
 
 export type GitLabMRFile = {

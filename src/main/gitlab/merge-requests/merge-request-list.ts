@@ -16,6 +16,7 @@ import { resolveIssueSource } from '../issues/gitlab-issue-source-resolution'
 import { encodedProject } from '../projects/project-path-encoding'
 import { readGlabViewer } from '../requests/gitlab-auth-and-rate-limit'
 import { isTaskRepositoryIneligible } from '../../git/remotes/task-repository-eligibility'
+import { addMergeRequestListInsights } from './merge-request-list-insights'
 
 const INVOLVEMENT_PARAM: Record<GitLabMRInvolvement, string> = {
   authored: 'author_id',
@@ -192,8 +193,14 @@ export async function listMergeRequests(
     const headerTotalCount = parseGlabPaginationHeader(headers['x-total'], 0)
     // GitLab omits both totals past 10,000 rows and proxies can strip them; a full page advertises one more probe.
     const probedTotalPages = data.length < perPage ? page : page + 1
+    const items = await addMergeRequestListInsights(
+      data.map((d) => mapMRToWorkItem(d, repoId, projectRef)),
+      projectRef,
+      hostArgs,
+      execOptions
+    )
     return {
-      items: data.map((d) => mapMRToWorkItem(d, repoId, projectRef)),
+      items,
       page,
       perPage,
       totalCount: headerTotalCount ?? 0,

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { GitLabMRTable } from './mr-board/GitLabMRTable'
 export function TaskPageGitLabItemList({
   model
 }: {
@@ -25,6 +26,10 @@ export function TaskPageGitLabItemList({
     openGitLabDetailPage,
     handleUseGitLabItem
   } = model
+  // Fork: merge requests get the board table with pipeline, approval and size columns.
+  if (model.gitlabView === 'mrs') {
+    return <GitLabMRTable model={model} />
+  }
   return (
     <div className="flex min-h-0 max-h-full flex-col overflow-hidden bg-background">
       <div className="flex-none grid grid-cols-[80px_minmax(0,3fr)_120px_110px_50px] gap-3 border-b border-border/50 rail-page-row-gutter py-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
