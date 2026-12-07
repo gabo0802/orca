@@ -1,19 +1,28 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import type {
   GitLabAssignableUser,
   GitLabWorkItemDetails
 } from '../../../../shared/gitlab/gitlab-types'
 import type { JobTraceState } from './gitlab-item-dialog-parts'
+import { recallGitLabDetails, rememberGitLabDetails } from './gitlab-item-dialog-memory'
 
 export function useGitLabItemDialogState(itemId: string | null, detailsOwner: string | null) {
-  const [details, setDetails] = useState<GitLabWorkItemDetails | null>(null)
+  // Remembered details paint at once when Tasks reopens an item; the details effect still refreshes them.
+  const [details, setDetails] = useState<GitLabWorkItemDetails | null>(() =>
+    recallGitLabDetails(detailsOwner)
+  )
   const [shownOwner, setShownOwner] = useState(detailsOwner)
   if (shownOwner !== detailsOwner) {
     // Why: drop before paint so a switched target never shows, or edits, the previous one's details (reviewers included).
     setShownOwner(detailsOwner)
-    setDetails(null)
+    setDetails(recallGitLabDetails(detailsOwner))
   }
+  useEffect(() => {
+    if (details) {
+      rememberGitLabDetails(shownOwner, details)
+    }
+  }, [details, shownOwner])
   // The committed owner: a render React discards must not let a late result claim a target never shown.
   const detailsOwnerRef = useRef(detailsOwner)
   useLayoutEffect(() => {
@@ -68,6 +77,7 @@ export function useGitLabItemDialogState(itemId: string | null, detailsOwner: st
     commentDraft,
     commentSubmitting,
     details,
+    detailsOwner: shownOwner,
     detailsSaving,
     editingDetails,
     error,

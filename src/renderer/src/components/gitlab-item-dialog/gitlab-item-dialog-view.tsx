@@ -1,6 +1,6 @@
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
 import { CircleDot, ExternalLink, GitMerge, LoaderCircle, RefreshCw, Send, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tabs } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
@@ -8,6 +8,7 @@ import { hasBoundedCommentBodyText } from '@/lib/source-control/review/comments/
 import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
 import type { GitLabWorkItem } from '../../../../shared/gitlab/gitlab-types'
 import { normalizeGitLabLabels, StateBadge } from './gitlab-item-dialog-parts'
+import { useRememberedGitLabTab } from './gitlab-item-dialog-memory'
 import { GitLabConversationTab } from './gitlab-conversation-tab'
 import { GitLabDescriptionTab } from './gitlab-description-tab'
 import { GitLabFilesTab } from './gitlab-files-tab'
@@ -52,7 +53,7 @@ export function GitLabItemDialogView({
   updateCommentDraft
 }: Props) {
   const t = useTranslate()
-  const [tab, setTab] = useState('description')
+  const [tab, setTab] = useRememberedGitLabTab(state.detailsOwner, 'description')
   const { actionInFlight, commentDraft, commentSubmitting, details, error, loading } = state
   const Icon = item?.type === 'mr' ? GitMerge : CircleDot
   const prefix = item?.type === 'mr' ? '!' : '#'

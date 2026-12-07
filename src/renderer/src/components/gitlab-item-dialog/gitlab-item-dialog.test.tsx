@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { GitLabWorkItem } from '../../../../shared/gitlab/gitlab-types'
 import GitLabItemDialog from './GitLabItemDialog'
+import { forgetGitLabItemDialogMemory } from './gitlab-item-dialog-memory'
 
 const api = vi.hoisted(() => ({
   workItemDetails: vi.fn(),
@@ -14,6 +15,8 @@ vi.mock('@/runtime/repository-gitlab/gitlab-owner-api', () => ({ gitLabApiFor: (
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  // Each test reuses item ids; remembered details or tabs from the last one must not leak in.
+  forgetGitLabItemDialogMemory()
 })
 
 const mergeRequest = (number: number): GitLabWorkItem => ({
@@ -32,6 +35,9 @@ const mergeRequest = (number: number): GitLabWorkItem => ({
 const dialog = (item: GitLabWorkItem | null) => (
   <GitLabItemDialog item={item} repoPath="/repo" repoId="repo" onClose={() => {}} />
 )
+
+const openTab = (name: RegExp) =>
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 })
 
 it('sends only the edited fields after a failed save rereads a teammate change', async () => {
   const before = { item: { ...mergeRequest(1), labels: ['bug'] }, body: 'Old text', comments: [] }
@@ -65,4 +71,26 @@ it('sends only the edited fields after a failed save rereads a teammate change',
     addLabels: ['bug'],
     removeLabels: ['ready']
   })
+})
+
+it('reopens a merge request on its last tab with the details it showed, then refreshes them', async () => {
+  api.workItemDetails.mockImplementation(async ({ iid }: { iid: number }) => ({
+    item: { ...mergeRequest(iid), title: 'Retry checkout payments' },
+    body: '',
+    comments: [],
+    files: [{ path: 'a.ts', status: 'modified', additions: 1, deletions: 0, isBinary: false }]
+  }))
+  const first = render(dialog(mergeRequest(3)))
+  expect(await screen.findAllByText('Retry checkout payments')).not.toHaveLength(0)
+  openTab(/Conversation/)
+  // Leaving Tasks unmounts the page; coming back mounts the dialog again for the same item.
+  first.unmount()
+  api.workItemDetails.mockReturnValue(new Promise(() => {}))
+  render(dialog(mergeRequest(3)))
+
+  expect(screen.getAllByText('Retry checkout payments')).not.toHaveLength(0)
+  expect(screen.getByRole('tab', { name: /Conversation/ }).getAttribute('aria-selected')).toBe(
+    'true'
+  )
+  expect(api.workItemDetails).toHaveBeenCalledTimes(2)
 })
