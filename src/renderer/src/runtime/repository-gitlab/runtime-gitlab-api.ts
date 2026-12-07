@@ -131,6 +131,8 @@ export function createRuntimeGitLabApi(transport: RuntimeGitLabTransport): GitLa
       route<GitLabApiResult<'updateMRReviewers'>>(GITLAB_WEB_RPC_METHODS.updateMRReviewers, args),
     addMRComment: (args) =>
       route<GitLabApiResult<'addMRComment'>>(GITLAB_WEB_RPC_METHODS.addMRComment, args),
+    mrFileContents: (args) =>
+      route<GitLabApiResult<'mrFileContents'>>(GITLAB_WEB_RPC_METHODS.mrFileContents, args),
     addMRInlineComment: (args) =>
       route<GitLabApiResult<'addMRInlineComment'>>(GITLAB_WEB_RPC_METHODS.addMRInlineComment, args),
     resolveMRDiscussion: (args) =>

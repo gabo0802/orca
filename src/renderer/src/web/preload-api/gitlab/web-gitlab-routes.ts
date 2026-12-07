@@ -18,6 +18,7 @@ export type WebGitLabRouteKey =
   | 'updateMRReviewers'
   | 'addMRComment'
   | 'addMRInlineComment'
+  | 'mrFileContents'
   | 'resolveMRDiscussion'
   | 'jobTrace'
   | 'retryJob'
@@ -42,6 +43,7 @@ export type WebGitLabRuntimeMethod =
   | 'gitlab.updateMRReviewers'
   | 'gitlab.addMRComment'
   | 'gitlab.addMRInlineComment'
+  | 'gitlab.mrFileContents'
   | 'gitlab.resolveMRDiscussion'
   | 'gitlab.jobTrace'
   | 'gitlab.retryJob'
@@ -67,6 +69,7 @@ export const GITLAB_WEB_RPC_METHODS = {
   updateMRReviewers: 'gitlab.updateMRReviewers',
   addMRComment: 'gitlab.addMRComment',
   addMRInlineComment: 'gitlab.addMRInlineComment',
+  mrFileContents: 'gitlab.mrFileContents',
   resolveMRDiscussion: 'gitlab.resolveMRDiscussion',
   jobTrace: 'gitlab.jobTrace',
   retryJob: 'gitlab.retryJob',

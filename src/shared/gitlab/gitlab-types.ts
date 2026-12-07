@@ -204,6 +204,22 @@ export type GitLabMRFile = {
   diff?: string
 }
 
+/** One MR file at the diff base and head; mirrors GitHubPRFileContents so diff mapping is shared. */
+export type GitLabMRFileContents = {
+  original: string
+  modified: string
+  originalIsBinary: boolean
+  modifiedIsBinary: boolean
+  originalTooLarge?: boolean
+  modifiedTooLarge?: boolean
+}
+
+export type GitLabMRFileContentsArgs = {
+  file: Pick<GitLabMRFile, 'path' | 'oldPath' | 'status'>
+  baseSha: string
+  headSha: string
+}
+
 export type GitLabMRInlineCommentInput = {
   body: string
   path: string

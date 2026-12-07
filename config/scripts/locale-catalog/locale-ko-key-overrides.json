@@ -110,17 +110,11 @@
   "auto.components.GitHubItemDialog.fedc09eeb9": {
     "ko": "리뷰어 요청 취소 {{value0}}"
   },
-  "auto.components.GitLabItemDialog.00d0d25825": {
-    "ko": "파일, 줄, 댓글이 필요합니다."
-  },
   "auto.components.GitLabItemDialog.1b19cdc510": {
     "ko": "리뷰어 삭제 {{value0}}"
   },
   "auto.components.GitLabItemDialog.4168eb2c51": {
     "ko": "해결"
-  },
-  "auto.components.GitLabItemDialog.7a7204417f": {
-    "ko": "줄"
   },
   "auto.components.GitLabItemDialog.865ea2703e": {
     "ko": "MR !{{value0}}을(를) 다시 열었습니다."
@@ -130,9 +124,6 @@
   },
   "auto.components.GitLabItemDialog.9bfb4a24d7": {
     "ko": "작성자"
-  },
-  "auto.components.GitLabItemDialog.a7eb4f4916": {
-    "ko": "이전 경로: "
   },
   "auto.components.GitLabItemDialog.f11e3e7675": {
     "ko": "이 MR에 실행된 파이프라인이 없습니다."

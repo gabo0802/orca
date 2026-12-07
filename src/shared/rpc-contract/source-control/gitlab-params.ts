@@ -136,6 +136,19 @@ export const AddMRComment = lazyZodSchema(() =>
   })
 )
 
+export const MRFileContents = lazyZodSchema(() =>
+  RepoSelector.extend({
+    file: z.object({
+      path: requiredString('File path is required'),
+      oldPath: z.string().optional(),
+      status: z.enum(['added', 'modified', 'removed', 'renamed', 'copied', 'changed', 'unchanged'])
+    }),
+    baseSha: requiredString('Base SHA is required'),
+    headSha: requiredString('Head SHA is required'),
+    projectRef: GitLabProjectRef
+  })
+)
+
 export const AddMRInlineComment = lazyZodSchema(() =>
   RepoSelector.extend({
     iid: z.number().int().positive(),

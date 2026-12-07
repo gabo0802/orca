@@ -44,10 +44,6 @@ export function useGitLabItemDialogState(itemId: string | null, detailsOwner: st
   const [reviewerOptionsLoading, setReviewerOptionsLoading] = useState(false)
   const [reviewerUpdating, setReviewerUpdating] = useState(false)
   const [reviewerDraftId, setReviewerDraftId] = useState('')
-  const [inlineCommentFilePath, setInlineCommentFilePath] = useState('')
-  const [inlineCommentLine, setInlineCommentLine] = useState('')
-  const [inlineCommentBody, setInlineCommentBody] = useState('')
-  const [inlineCommentSubmitting, setInlineCommentSubmitting] = useState(false)
   const [expandedJobId, setExpandedJobId] = useState<number | null>(null)
   const [jobTraceById, setJobTraceById] = useState<Record<number, JobTraceState>>({})
   const [retryingJobId, setRetryingJobId] = useState<number | null>(null)
@@ -76,10 +72,6 @@ export function useGitLabItemDialogState(itemId: string | null, detailsOwner: st
     editingDetails,
     error,
     expandedJobId,
-    inlineCommentBody,
-    inlineCommentFilePath,
-    inlineCommentLine,
-    inlineCommentSubmitting,
     jobTraceById,
     labelDraft,
     labelOptions,
@@ -102,10 +94,6 @@ export function useGitLabItemDialogState(itemId: string | null, detailsOwner: st
     setEditingDetails,
     setError,
     setExpandedJobId,
-    setInlineCommentBody,
-    setInlineCommentFilePath,
-    setInlineCommentLine,
-    setInlineCommentSubmitting,
     setJobTraceById,
     setLabelDraft,
     setLabelOptions,
