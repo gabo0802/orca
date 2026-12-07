@@ -1,4 +1,5 @@
 import type {
+  GitLabMRDraftFilter,
   GitLabMRInvolvement,
   GitLabProjectRef,
   GitLabWorkItem,
@@ -63,7 +64,8 @@ export class RuntimeGitLabQueryCommands {
     page?: number,
     perPage?: number,
     query?: string,
-    involvement?: GitLabMRInvolvement
+    involvement?: GitLabMRInvolvement,
+    draft?: GitLabMRDraftFilter
   ): Promise<Awaited<ReturnType<typeof listMergeRequests>>> {
     const repo = await this.deps.resolveRepo(repoSelector)
     return listMergeRequests(
@@ -75,7 +77,7 @@ export class RuntimeGitLabQueryCommands {
       query,
       getRepoRoutingConnectionId(repo),
       this.deps.getLocalGitArgs(repo)[0] ?? {},
-      { involvement }
+      { involvement, draft }
     )
   }
 

@@ -6,6 +6,7 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 export function TaskPageGitLabItemList({
@@ -105,7 +106,13 @@ export function TaskPageGitLabItemList({
                 {item.type === 'mr'
                   ? t('auto.components.TaskPage.e224d76876', 'MR')
                   : t('auto.components.TaskPage.b1eaa18ace', 'Issue')}{' '}
-                · {item.state}
+                {item.state === 'draft' ? (
+                  <Badge variant="compactMuted" className="ml-1">
+                    {t('auto.components.TaskPage.gitlabDraftBadge', 'Draft')}
+                  </Badge>
+                ) : (
+                  <>· {item.state}</>
+                )}
               </span>
               <span className="text-xs text-muted-foreground">
                 {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString(intlLocale) : ''}

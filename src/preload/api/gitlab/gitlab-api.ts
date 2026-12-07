@@ -12,6 +12,7 @@ import type {
   GitLabMRInlineCommentInput,
   GitLabMRReviewersUpdateResult,
   GitLabMRUpdate,
+  GitLabMRDraftFilter,
   GitLabMRInvolvement,
   GitLabProjectRef,
   GitLabRetryJobResult,
@@ -51,6 +52,7 @@ export type GitLabApi = {
       perPage?: number
       query?: string
       involvement?: GitLabMRInvolvement
+      draft?: GitLabMRDraftFilter
     }
   ) => Promise<ListMergeRequestsResult>
   /** The merged filter excludes issues. */

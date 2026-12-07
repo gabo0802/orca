@@ -41,7 +41,8 @@ export const WorkItemsList = lazyZodSchema(() =>
 
 export const MergeRequestsList = lazyZodSchema(() =>
   WorkItemsList.extend({
-    involvement: z.enum(['authored', 'reviewing']).optional()
+    involvement: z.enum(['authored', 'reviewing']).optional(),
+    draft: z.enum(['only', 'exclude']).optional()
   })
 )
 

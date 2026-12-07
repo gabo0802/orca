@@ -37,7 +37,8 @@ export const GITLAB_METHODS = [
         params.page,
         params.perPage,
         params.query,
-        params.involvement
+        params.involvement,
+        params.draft
       )
   }),
   defineMethod({

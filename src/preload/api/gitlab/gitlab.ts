@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { GitLabMRInvolvement } from '../../../shared/gitlab/gitlab-types'
+import type { GitLabMRDraftFilter, GitLabMRInvolvement } from '../../../shared/gitlab/gitlab-types'
 import type { TaskSourceContext } from '../../../shared/work-items/task-source-context'
 
 type GitLabRepoSelectorArgs = {
@@ -32,6 +32,7 @@ export const glApi = {
       perPage?: number
       query?: string
       involvement?: GitLabMRInvolvement
+      draft?: GitLabMRDraftFilter
     }
   ) => ipcRenderer.invoke('gitlab:listMRs', args),
 

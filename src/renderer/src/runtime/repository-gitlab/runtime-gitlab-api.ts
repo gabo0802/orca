@@ -1,5 +1,7 @@
 import type { PreloadApi } from '../../../../preload/api-types'
 import {
+  GITLAB_MR_DRAFT_FILTER_RUNTIME_CAPABILITY,
+  GITLAB_MR_DRAFT_FILTER_UPDATE_REQUIRED_MESSAGE,
   GITLAB_MR_INVOLVEMENT_RUNTIME_CAPABILITY,
   GITLAB_MR_INVOLVEMENT_UPDATE_REQUIRED_MESSAGE,
   GITLAB_READY_FOR_REVIEW_RUNTIME_CAPABILITY,
@@ -44,14 +46,18 @@ export function createRuntimeGitLabApi(transport: RuntimeGitLabTransport): GitLa
     mrForBranch: () => Promise.resolve(null),
     mr: () => Promise.resolve(null),
     listMRs: async (args) => {
-      if (!args.involvement) {
+      if (!args.involvement && !args.draft) {
         return route<GitLabApiResult<'listMRs'>>(GITLAB_WEB_RPC_METHODS.listMRs, args)
       }
+      // Draft filtering shipped after involvement, so a server with the draft capability also has involvement.
+      const requiredCapability = args.draft
+        ? GITLAB_MR_DRAFT_FILTER_RUNTIME_CAPABILITY
+        : GITLAB_MR_INVOLVEMENT_RUNTIME_CAPABILITY
       try {
         return await transport.call<GitLabApiResult<'listMRs'>>(
           GITLAB_WEB_RPC_METHODS.listMRs,
           mapRepoPathArg(args),
-          { requiredCapability: GITLAB_MR_INVOLVEMENT_RUNTIME_CAPABILITY }
+          { requiredCapability }
         )
       } catch (error) {
         if (!(error instanceof RuntimeCapabilityMissingError)) {
@@ -63,7 +69,12 @@ export function createRuntimeGitLabApi(transport: RuntimeGitLabTransport): GitLa
           perPage: args.perPage ?? 20,
           totalCount: 0,
           totalPages: 0,
-          error: { type: 'unknown', message: GITLAB_MR_INVOLVEMENT_UPDATE_REQUIRED_MESSAGE }
+          error: {
+            type: 'unknown',
+            message: args.draft
+              ? GITLAB_MR_DRAFT_FILTER_UPDATE_REQUIRED_MESSAGE
+              : GITLAB_MR_INVOLVEMENT_UPDATE_REQUIRED_MESSAGE
+          }
         }
       }
     },
