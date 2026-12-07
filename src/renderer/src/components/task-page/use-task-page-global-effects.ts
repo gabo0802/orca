@@ -46,13 +46,17 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     selectedLinearIssue,
     selectedJiraIssue,
     newLinearIssueOpen,
-    newJiraIssueOpen
+    newJiraIssueOpen,
+    gitlabDialogItem,
+    closeGitLabDialog
   } = model
   const githubTasksBusy = githubListPending || tasksRefreshing || tasksFiltering
   // GitHub and Linear details replace the list in-page; the Jira detail is a Sheet that owns Esc.
   const detailPageOpen =
     (taskSource === 'github' && Boolean(dialogWorkItem)) ||
     (taskSource === 'linear' && Boolean(selectedLinearIssue))
+  // The GitLab detail is a split pane beside the list, so Esc closes it before leaving Tasks.
+  const gitlabDetailOpen = taskSource === 'gitlab' && Boolean(gitlabDialogItem)
   useEffect(() => {
     // Why: when a modal is open, let it own Esc dismissal.
     if (
@@ -73,14 +77,18 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
         return
       }
 
-      if (detailPageOpen) {
+      if (detailPageOpen || gitlabDetailOpen) {
         // Why: fields (reply, description, mentions) and overlays on the detail own Esc; the
         // router runs first in capture, so blurring here would also trigger their cancel.
         if (event.defaultPrevented || isTextEntryTarget(target) || hasVisibleOverlay()) {
           return
         }
         event.preventDefault()
-        closeTaskDetailPage()
+        if (gitlabDetailOpen) {
+          closeGitLabDialog()
+        } else {
+          closeTaskDetailPage()
+        }
         return
       }
 
@@ -102,9 +110,11 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     return () => removeAppKeyListener('keydown', onKeyDown)
   }, [
     activeModal,
+    closeGitLabDialog,
     closeTaskDetailPage,
     closeTaskPage,
     detailPageOpen,
+    gitlabDetailOpen,
     newIssueOpen,
     newLinearIssueOpen,
     newJiraIssueOpen,
