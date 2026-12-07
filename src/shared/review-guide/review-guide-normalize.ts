@@ -36,32 +36,108 @@ function pick<T extends string>(value: unknown, allowed: readonly T[], fallback:
   return allowed.find((entry) => entry === value) ?? fallback
 }
 
-/** Pulls the JSON object out of an agent reply that may wrap it in fences or prose. */
+const MAX_JSON_CANDIDATES = 40
+
+/** End index of the balanced object starting at `start`, skipping braces inside strings. */
+function objectEnd(raw: string, start: number): number {
+  let depth = 0
+  let inString = false
+  for (let index = start; index < raw.length; index++) {
+    const char = raw[index]
+    if (inString) {
+      if (char === '\\') {
+        index++
+      } else if (char === '"') {
+        inString = false
+      }
+    } else if (char === '"') {
+      inString = true
+    } else if (char === '{') {
+      depth++
+    } else if (char === '}') {
+      depth--
+      if (depth === 0) {
+        return index
+      }
+    }
+  }
+  return -1
+}
+
+function parseLenient(candidate: string): unknown {
+  for (const source of [candidate, candidate.replace(/,(\s*[}\]])/g, '$1')]) {
+    try {
+      const parsed: unknown = JSON.parse(source)
+      return parsed
+    } catch {
+      // try the next repair
+    }
+  }
+  return undefined
+}
+
+/**
+ * Pulls the guide object out of an agent reply that may wrap it in fences or prose. Prose can
+ * quote code with braces, so every balanced object is tried and one with `stops` wins.
+ */
 export function extractReviewGuideJson(raw: string): unknown {
-  const start = raw.indexOf('{')
-  const end = raw.lastIndexOf('}')
-  if (start === -1 || end <= start) {
-    return undefined
+  let fallback: unknown
+  let tried = 0
+  for (
+    let start = raw.indexOf('{');
+    start !== -1 && tried < MAX_JSON_CANDIDATES;
+    start = raw.indexOf('{', start + 1)
+  ) {
+    const end = objectEnd(raw, start)
+    if (end === -1) {
+      continue
+    }
+    tried++
+    const parsed = parseLenient(raw.slice(start, end + 1))
+    if (isRecord(parsed) && Array.isArray(parsed.stops)) {
+      return parsed
+    }
+    fallback ??= isRecord(parsed) ? parsed : undefined
   }
-  try {
-    const parsed: unknown = JSON.parse(raw.slice(start, end + 1))
-    return parsed
-  } catch {
-    return undefined
-  }
+  return fallback
+}
+
+function cleanPath(value: string): string {
+  return value
+    .trim()
+    .replace(/^[`'"]+|[`'"]+$/g, '')
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '')
+    .replace(/^[ab]\//, '')
+    .replace(/^\/+/, '')
 }
 
 function pathResolver(files: readonly ReviewGuideChangedFile[]): (value: unknown) => string | null {
-  const byPath = new Map<string, string>()
+  const exact = new Map<string, string>()
+  const folded = new Map<string, string>()
   for (const file of files) {
-    byPath.set(file.path, file.path)
-    if (file.oldPath) {
-      byPath.set(file.oldPath, file.path)
+    for (const name of file.oldPath ? [file.path, file.oldPath] : [file.path]) {
+      exact.set(name, file.path)
+      folded.set(name.toLowerCase(), file.path)
     }
   }
+  const paths = files.map((file) => file.path)
   return (value) => {
-    const raw = text(value, 1_000).replace(/^\.\//, '')
-    return byPath.get(raw) ?? byPath.get(raw.replace(/^[ab]\//, '')) ?? null
+    const raw = cleanPath(text(value, 1_000))
+    if (!raw) {
+      return null
+    }
+    const direct = exact.get(raw) ?? folded.get(raw.toLowerCase())
+    if (direct) {
+      return direct
+    }
+    // Agents sometimes shorten paths; accept a suffix only when it names one file.
+    const lower = raw.toLowerCase()
+    const matches = paths.filter((path) => {
+      const candidate = path.toLowerCase()
+      return candidate.endsWith(`/${lower}`) || lower.endsWith(`/${candidate}`)
+    })
+    return matches.length === 1 ? matches[0] : null
   }
 }
 

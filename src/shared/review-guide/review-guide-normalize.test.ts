@@ -25,6 +25,29 @@ describe('review guide normalisation', () => {
     expect(extractReviewGuideJson('no json here')).toBeUndefined()
   })
 
+  it('skips braces in prose before the guide and repairs trailing commas', () => {
+    const raw = [
+      'The new type `{ readonly __brand: "BuildId" }` brands ids.',
+      '{"overview": "x", "stops": [{"title": "A {b}", "files": ["src/app/server.ts",],},],}'
+    ].join('\n')
+    expect(extractReviewGuideJson(raw)).toMatchObject({ stops: [{ title: 'A {b}' }] })
+  })
+
+  it('matches shortened, backslashed and differently cased paths when unambiguous', () => {
+    const guide = normalizeReviewGuide(
+      {
+        stops: [{ title: 'All', files: ['server.ts', 'src\\app\\Routes.ts', '`pnpm-lock.yaml`'] }]
+      },
+      FILES,
+      META
+    )
+    expect(guide?.stops[0].files.map((ref) => ref.path)).toEqual([
+      'src/app/server.ts',
+      'src/app/routes.ts',
+      'pnpm-lock.yaml'
+    ])
+  })
+
   it('places every changed file in exactly one stop and ends with leftovers', () => {
     const guide = normalizeReviewGuide(
       {

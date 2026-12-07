@@ -1,3 +1,6 @@
+import { mkdir, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { app } from 'electron'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { getRepoRoutingConnectionId } from '../../shared/execution-host/execution-host'
@@ -75,6 +78,18 @@ const activeRequests = new Map<string, ActiveRequest>()
 
 const canceled = { success: false as const, error: 'Generation canceled.', canceled: true }
 
+/** Keeps the last reply that failed to parse so a broken guide can be diagnosed. */
+async function saveUnreadableReply(rawOutput: string): Promise<string | null> {
+  try {
+    const path = join(app.getPath('logs'), 'review-guide-last-reply.txt')
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, rawOutput, 'utf8')
+    return path
+  } catch {
+    return null
+  }
+}
+
 export function cancelReviewGuideRequest(owner: string, requestId?: string): void {
   const active = activeRequests.get(owner)
   if (active && (requestId === undefined || active.requestId === requestId)) {
@@ -150,18 +165,24 @@ export async function generateReviewGuideRequest(
         ...textGenerationFailureCodeFields(result)
       }
     }
-    const guide = normalizeReviewGuide(
-      extractReviewGuideJson(result.rawOutput),
-      args.context.files,
-      {
-        headSha: args.headSha ?? null,
-        generatedAt: Date.now(),
-        ...(result.agentLabel ? { agentLabel: result.agentLabel } : {})
-      }
-    )
-    return guide
-      ? { success: true, guide }
-      : { success: false, error: 'The agent’s reply could not be read as a review guide.' }
+    const parsed = extractReviewGuideJson(result.rawOutput)
+    const guide = normalizeReviewGuide(parsed, args.context.files, {
+      headSha: args.headSha ?? null,
+      generatedAt: Date.now(),
+      ...(result.agentLabel ? { agentLabel: result.agentLabel } : {})
+    })
+    if (guide) {
+      return { success: true, guide }
+    }
+    const savedTo = await saveUnreadableReply(result.rawOutput)
+    const reason =
+      parsed === undefined
+        ? 'The agent’s reply had no readable JSON.'
+        : 'The agent’s reply did not place any of this merge request’s files in a stop.'
+    return {
+      success: false,
+      error: savedTo ? `${reason} The reply was saved to ${savedTo}.` : reason
+    }
   } finally {
     if (activeRequests.get(owner) === request) {
       activeRequests.delete(owner)

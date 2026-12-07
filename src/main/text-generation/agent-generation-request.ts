@@ -57,7 +57,8 @@ export async function runGenerationRequest(input: {
   const params = {
     ...input.params,
     backslash: commandBackslashMode(input.target),
-    toolFree: input.operation === 'dictation-cleanup'
+    // Review guides get their patches in the prompt; tools only invite a prose reply.
+    toolFree: input.operation === 'dictation-cleanup' || input.operation === 'review-guide'
   }
   const prompt =
     input.operation === 'conversation-name'
