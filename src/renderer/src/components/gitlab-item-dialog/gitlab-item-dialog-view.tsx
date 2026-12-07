@@ -2,7 +2,7 @@ import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
 import { CircleDot, ExternalLink, GitMerge, LoaderCircle, RefreshCw, Send, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
 import { hasBoundedCommentBodyText } from '@/lib/source-control/review/comments/comment-body-submit-state'
 import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
@@ -11,6 +11,8 @@ import { normalizeGitLabLabels, StateBadge } from './gitlab-item-dialog-parts'
 import { GitLabConversationTab } from './gitlab-conversation-tab'
 import { GitLabDescriptionTab } from './gitlab-description-tab'
 import { GitLabFilesTab } from './gitlab-files-tab'
+import { GITLAB_MR_ONLY_TABS, GitLabItemDialogTabList } from './gitlab-item-dialog-tab-list'
+import { GitLabReviewGuideTab } from './guide/gitlab-review-guide-tab'
 import { GitLabPipelineTab } from './gitlab-pipeline-tab'
 import type { GitLabDialogRepoSelector } from './gitlab-item-dialog-types'
 import type { GitLabDetailsEditing } from './use-gitlab-details-editing'
@@ -64,7 +66,15 @@ export function GitLabItemDialogView({
   const visibleLabels = normalizeGitLabLabels(details?.item.labels ?? item?.labels ?? [])
   const canSubmitComment = hasBoundedCommentBodyText(commentDraft)
   // MR-only tabs fall back when the pane switches to an issue.
-  const activeTab = !isMR && (tab === 'files' || tab === 'pipeline') ? 'description' : tab
+  const activeTab = !isMR && GITLAB_MR_ONLY_TABS.includes(tab) ? 'description' : tab
+  const askInComment = (question: string): void =>
+    updateCommentDraft(
+      commentDraft.trim()
+        ? `${commentDraft.trimEnd()}
+
+${question}`
+        : question
+    )
 
   if (!item) {
     return null
@@ -139,42 +149,19 @@ export function GitLabItemDialogView({
       </header>
 
       <Tabs value={activeTab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
-        <TabsList className="mx-5 mt-3 self-start">
-          <TabsTrigger value="description">
-            {t('auto.components.GitLabItemDialog.908d8d2a73', 'Description')}
-          </TabsTrigger>
-          <TabsTrigger value="conversation">
-            {t('auto.components.GitLabItemDialog.c996e2962c', 'Conversation')}
-            {details?.comments?.length ? (
-              <span className="ml-1.5 rounded-full bg-muted px-1.5 text-[10px] font-medium">
-                {details.comments.length}
-              </span>
-            ) : null}
-          </TabsTrigger>
-          {isMR ? (
-            <TabsTrigger value="files">
-              {t('auto.components.GitLabItemDialog.be3d291837', 'Files')}
-              {details?.files?.length ? (
-                <span className="ml-1.5 rounded-full bg-muted px-1.5 text-[10px] font-medium">
-                  {details.files.length}
-                </span>
-              ) : null}
-            </TabsTrigger>
-          ) : null}
-          {isMR ? (
-            <TabsTrigger value="pipeline">
-              {t('auto.components.GitLabItemDialog.02cbe2de44', 'Pipeline')}
-              {details?.pipelineJobs?.length ? (
-                <span className="ml-1.5 rounded-full bg-muted px-1.5 text-[10px] font-medium">
-                  {details.pipelineJobs.length}
-                </span>
-              ) : null}
-            </TabsTrigger>
-          ) : null}
-        </TabsList>
+        <GitLabItemDialogTabList isMR={isMR} details={details} />
 
-        {/* The diff viewer owns its own scrolling and file tree, so it sits outside the padded scroller. */}
-        {activeTab === 'files' ? (
+        {/* The diff viewer and the guide own their scrolling, so they sit outside the padded scroller. */}
+        {activeTab === 'guide' ? (
+          <GitLabReviewGuideTab
+            item={item}
+            details={details}
+            loading={loading}
+            repoSelector={repoSelector}
+            onOpenFiles={() => setTab('files')}
+            onAsk={askInComment}
+          />
+        ) : activeTab === 'files' ? (
           <GitLabFilesTab
             item={item}
             state={state}

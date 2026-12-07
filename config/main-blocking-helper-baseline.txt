@@ -1068,6 +1068,7 @@
 1 src/main/rate-limits/service/service-state.ts
 1 src/main/rate-limits/service/service-target-usage-read.ts # the same sync Codex state-db read the poller already does, reached only when the WSL HTTP read fails; bounded by the renderer TTL and Retry-After
 2 src/main/remote-policies/release-asset-policy-live-update.ts
+1 src/main/review-guide/review-guide-requests.ts # same agent env prep as jira-issue-summary-requests.ts, once per user-started guide
 4 src/main/ripgrep/bundled-ripgrep-path.ts
 1 src/main/ripgrep/bundled-ripgrep-spawn.ts
 1 src/main/ripgrep/bundled-ripgrep-text-search.ts

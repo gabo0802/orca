@@ -49,10 +49,11 @@ export function trimGeneratedCommitMessage(message: string): string {
 const COMMAND_LINE_FIT_HEADROOM = 1_000
 
 /** Argv-delivered prompts must fit the local command line, so shrink only the patch to the largest budget that fits. */
-function fitPromptToLocalCommandLine(
+export function fitPromptToLocalCommandLine(
   params: GenerateParams,
   target: CommitMessageGenerationTarget,
-  build: (diffBudget?: number) => string
+  build: (diffBudget?: number) => string,
+  maxDiffBudget: number = STAGED_DIFF_BYTE_BUDGET
 ): string {
   const prompt = build()
   // The WSL launcher re-wraps argv in a login-shell script, so this plan's size does not bound it; keep the guard's verdict.
@@ -79,7 +80,7 @@ function fitPromptToLocalCommandLine(
   }
   let best = minimum
   let low = 1
-  let high = STAGED_DIFF_BYTE_BUDGET
+  let high = maxDiffBudget
   while (low <= high) {
     const budget = Math.floor((low + high) / 2)
     const candidate = build(budget)
