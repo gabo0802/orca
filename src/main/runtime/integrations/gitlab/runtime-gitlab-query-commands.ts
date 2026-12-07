@@ -1,5 +1,6 @@
 import type {
   GitLabMRDraftFilter,
+  GitLabMRFileContentsArgs,
   GitLabMRInvolvement,
   GitLabProjectRef,
   GitLabWorkItem,
@@ -18,6 +19,7 @@ import {
 } from '../../../gitlab/projects/project-label-and-member-lookup'
 import { listIssues } from '../../../gitlab/issues/gitlab-issue-queries'
 import { listMergeRequests } from '../../../gitlab/merge-requests/merge-request-list'
+import { getMRFileContents } from '../../../gitlab/merge-requests/merge-request-file-contents'
 import {
   normalizeGitLabIssueListArgs,
   normalizeGitLabMRListState,
@@ -55,6 +57,23 @@ export class RuntimeGitLabQueryCommands {
       query,
       getRepoRoutingConnectionId(repo),
       ...this.deps.getLocalGitArgs(repo)
+    )
+  }
+
+  async getGitLabRepoMRFileContents(
+    repoSelector: string,
+    args: GitLabMRFileContentsArgs,
+    projectRef?: GitLabProjectRef | null
+  ): Promise<Awaited<ReturnType<typeof getMRFileContents>>> {
+    const repo = await this.deps.resolveRepo(repoSelector)
+    return getMRFileContents(
+      repo.path,
+      args.file,
+      { baseSha: args.baseSha, headSha: args.headSha },
+      repo.issueSourcePreference,
+      getRepoRoutingConnectionId(repo),
+      projectRef,
+      this.deps.getLocalGitArgs(repo)[0] ?? {}
     )
   }
 

@@ -67,6 +67,7 @@ export default function GitLabItemDialog({
       onClose={onClose}
       onCreateWorkspace={onCreateWorkspace}
       headerActions={headerActions}
+      repoSelector={repoSelector}
       state={state}
       detailsEditing={detailsEditing}
       pipelineActions={pipelineActions}

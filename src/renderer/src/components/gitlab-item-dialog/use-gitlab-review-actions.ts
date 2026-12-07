@@ -20,15 +20,10 @@ export function useGitLabReviewActions(
   const {
     claimDetailsOwner,
     details,
-    inlineCommentBody,
-    inlineCommentFilePath,
-    inlineCommentLine,
     mountedRef,
     reviewerOptions,
     reviewerOptionsLoading,
     setDetails,
-    setInlineCommentBody,
-    setInlineCommentSubmitting,
     setResolvingThreadId,
     setReviewerDraftId,
     setReviewerOptions,
@@ -133,99 +128,80 @@ export function useGitLabReviewActions(
     ]
   )
 
-  const handleSubmitInlineComment = useCallback(async (): Promise<void> => {
-    if (!repoSelector || !item || !details || item.type !== 'mr') {
-      return
-    }
-    const file = (details.files ?? []).find((row) => row.path === inlineCommentFilePath)
-    const line = Number.parseInt(inlineCommentLine, 10)
-    const bodyState = getCommentBodySubmitState(inlineCommentBody)
-    if (!file || !Number.isFinite(line) || line <= 0 || bodyState.status === 'empty') {
-      toast.error(
-        translate(
-          'auto.components.GitLabItemDialog.00d0d25825',
-          'File, line, and comment are required.'
-        )
-      )
-      return
-    }
-    if (bodyState.status === 'too-large-leading-whitespace') {
-      toast.error(
-        translate(
-          'auto.components.GitLabItemDialog.commentTooLarge',
-          'Comment is too large to submit safely.'
-        )
-      )
-      return
-    }
-    if (!details.baseSha || !details.startSha || !details.headSha) {
-      toast.error(
-        translate(
-          'auto.components.GitLabItemDialog.ffdd9a78e1',
-          'MR diff refs are unavailable for inline comments.'
-        )
-      )
-      return
-    }
-    const oldLine = getGitLabContextLineOldNumber(file.diff, line)
-    setInlineCommentSubmitting(true)
-    const ownsResult = claimDetailsOwner()
-    try {
-      const result = await gitLabApiFor(repoSelector).addMRInlineComment({
-        ...repoSelector,
-        iid: item.number,
-        projectRef: details.item.projectRef ?? item.projectRef ?? null,
-        input: {
-          body: bodyState.body,
-          path: file.path,
-          ...(file.oldPath ? { oldPath: file.oldPath } : {}),
-          line,
-          ...(oldLine !== undefined ? { oldLine } : {}),
-          baseSha: details.baseSha,
-          startSha: details.startSha,
-          headSha: details.headSha
-        }
-      })
-      if (!mountedRef.current) {
-        return
+  // Returns whether GitLab accepted the comment so the diff editor keeps the draft on failure.
+  const addLineComment = useCallback(
+    async (path: string, line: number, body: string): Promise<boolean> => {
+      if (!repoSelector || !item || !details || item.type !== 'mr') {
+        return false
       }
-      if (result.ok) {
+      const file = (details.files ?? []).find((row) => row.path === path)
+      const bodyState = getCommentBodySubmitState(body)
+      if (!file || !Number.isInteger(line) || line <= 0 || bodyState.status === 'empty') {
+        return false
+      }
+      if (bodyState.status === 'too-large-leading-whitespace') {
+        toast.error(
+          translate(
+            'auto.components.GitLabItemDialog.commentTooLarge',
+            'Comment is too large to submit safely.'
+          )
+        )
+        return false
+      }
+      if (!details.baseSha || !details.startSha || !details.headSha) {
+        toast.error(
+          translate(
+            'auto.components.GitLabItemDialog.ffdd9a78e1',
+            'MR diff refs are unavailable for inline comments.'
+          )
+        )
+        return false
+      }
+      const oldLine = getGitLabContextLineOldNumber(file.diff, line)
+      const ownsResult = claimDetailsOwner()
+      try {
+        const result = await gitLabApiFor(repoSelector).addMRInlineComment({
+          ...repoSelector,
+          iid: item.number,
+          projectRef: details.item.projectRef ?? item.projectRef ?? null,
+          input: {
+            body: bodyState.body,
+            path: file.path,
+            ...(file.oldPath ? { oldPath: file.oldPath } : {}),
+            line,
+            ...(oldLine !== undefined ? { oldLine } : {}),
+            baseSha: details.baseSha,
+            startSha: details.startSha,
+            headSha: details.headSha
+          }
+        })
+        if (!mountedRef.current) {
+          return false
+        }
+        if (!result.ok) {
+          toast.error(codeHostErrorText(result))
+          return false
+        }
+        // A reply for an MR the user already left must not land in the one now open.
         if (ownsResult()) {
           setDetails((current) =>
             current ? { ...current, comments: [...current.comments, result.comment] } : current
           )
-          // Text typed while this comment was sending stays.
-          setInlineCommentBody((current) => (current === inlineCommentBody ? '' : current))
         }
         useAppStore.getState().recordFeatureInteraction('gitlab-tasks')
         toast.success(
           translate('auto.components.GitLabItemDialog.60c13320c4', 'Inline comment added')
         )
-      } else {
-        toast.error(codeHostErrorText(result))
+        return true
+      } catch (error) {
+        if (mountedRef.current) {
+          showGitLabMutationError(error)
+        }
+        return false
       }
-    } catch (error) {
-      if (mountedRef.current) {
-        showGitLabMutationError(error)
-      }
-    } finally {
-      if (ownsResult()) {
-        setInlineCommentSubmitting(false)
-      }
-    }
-  }, [
-    claimDetailsOwner,
-    details,
-    inlineCommentBody,
-    inlineCommentFilePath,
-    inlineCommentLine,
-    item,
-    mountedRef,
-    repoSelector,
-    setDetails,
-    setInlineCommentBody,
-    setInlineCommentSubmitting
-  ])
+    },
+    [claimDetailsOwner, details, item, mountedRef, repoSelector, setDetails]
+  )
 
   const handleResolveDiscussion = useCallback(
     async (threadId: string, resolved: boolean): Promise<void> => {
@@ -273,7 +249,7 @@ export function useGitLabReviewActions(
   return {
     handleResolveDiscussion,
     handleSetReviewers,
-    handleSubmitInlineComment,
+    addLineComment,
     loadGitLabReviewerOptions
   }
 }

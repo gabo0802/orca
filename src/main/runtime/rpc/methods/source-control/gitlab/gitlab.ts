@@ -5,6 +5,7 @@ import {
   AddIssueComment,
   AddMRComment,
   AddMRInlineComment,
+  MRFileContents,
   CreateIssue,
   EmptyParams,
   GitLabRateLimit,
@@ -137,6 +138,18 @@ export const GITLAB_METHODS = [
     params: AddMRComment,
     handler: async (params, { runtime }) =>
       runtime.addGitLabRepoMRComment(params.repo, params.iid, params.body, params.projectRef)
+  }),
+  defineMethod({
+    name: 'gitlab.mrFileContents',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: MRFileContents,
+    handler: async (params, { runtime }) =>
+      runtime.getGitLabRepoMRFileContents(
+        params.repo,
+        { file: params.file, baseSha: params.baseSha, headSha: params.headSha },
+        params.projectRef
+      )
   }),
   defineMethod({
     name: 'gitlab.addMRInlineComment',

@@ -139,6 +139,15 @@ export const glApi = {
   addMRComment: (args: GitLabRepoSelectorArgs & { iid: number; body: string }) =>
     ipcRenderer.invoke('gitlab:addMRComment', args),
 
+  mrFileContents: (
+    args: GitLabRepoSelectorArgs & {
+      file: unknown
+      baseSha: string
+      headSha: string
+      projectRef?: unknown
+    }
+  ) => ipcRenderer.invoke('gitlab:mrFileContents', args),
+
   addMRInlineComment: (
     args: GitLabRepoSelectorArgs & {
       iid: number

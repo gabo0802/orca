@@ -13,6 +13,8 @@ import type {
   GitLabMRReviewersUpdateResult,
   GitLabMRUpdate,
   GitLabMRDraftFilter,
+  GitLabMRFileContents,
+  GitLabMRFileContentsArgs,
   GitLabMRInvolvement,
   GitLabProjectRef,
   GitLabRetryJobResult,
@@ -149,6 +151,12 @@ export type GitLabApi = {
       body: string
     }
   ) => Promise<GitLabCommentResult>
+  mrFileContents: (
+    args: GitLabRepoSelectorArgs &
+      GitLabMRFileContentsArgs & {
+        projectRef?: GitLabProjectRef | null
+      }
+  ) => Promise<GitLabMRFileContents>
   addMRInlineComment: (
     args: GitLabRepoSelectorArgs & {
       iid: number

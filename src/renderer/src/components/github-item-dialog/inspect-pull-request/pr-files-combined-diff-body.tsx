@@ -49,7 +49,9 @@ export function PRFilesCombinedDiffBody({
   setSections,
   modifiedEditorsRef,
   handleSectionSaveRef,
-  getCommentableLineNumbers
+  getCommentableLineNumbers,
+  diffScopeId,
+  openSectionTitle
 }: {
   imageUploadAddress?: GitHubImageIntake['address']
   files: GitHubPRFile[]
@@ -88,6 +90,10 @@ export function PRFilesCombinedDiffBody({
   setSections: React.Dispatch<React.SetStateAction<DiffSection[]>>
   modifiedEditorsRef: React.RefObject<Map<number, monacoEditor.IStandaloneCodeEditor>>
   handleSectionSaveRef: React.MutableRefObject<(index: number) => Promise<void>>
+  /** Scopes inline comments to this review; defaults to the GitHub PR scope. */
+  diffScopeId?: string
+  /** Header link title; defaults to opening the files on GitHub. */
+  openSectionTitle?: string
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -140,16 +146,16 @@ export function PRFilesCombinedDiffBody({
                     sideBySide={sideBySide}
                     isDark={isDark}
                     sectionHeight={sectionHeights[virtualItem.index]}
-                    worktreeId={`github-pr:${repoId}:${prNumber}`}
+                    worktreeId={diffScopeId ?? `github-pr:${repoId}:${prNumber}`}
                     inlineComments={inlineReviewComments}
                     loadSection={loadSection}
                     retrySection={retrySection}
                     toggleSection={toggleSection}
                     openSection={openFilesOnGitHub}
-                    openSectionTitle={t(
-                      'auto.components.GitHubItemDialog.85a2b66f54',
-                      'Open files on GitHub'
-                    )}
+                    openSectionTitle={
+                      openSectionTitle ??
+                      t('auto.components.GitHubItemDialog.85a2b66f54', 'Open files on GitHub')
+                    }
                     renderHeaderTrailingContent={renderViewedCheckbox}
                     imageUploadAddress={imageUploadAddress}
                     onAddLineComment={handleAddLineComment}

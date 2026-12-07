@@ -67,10 +67,6 @@ export function useGitLabItemScopeResetEffect(
     setDetailsSaving,
     setEditingDetails,
     setExpandedJobId,
-    setInlineCommentBody,
-    setInlineCommentFilePath,
-    setInlineCommentLine,
-    setInlineCommentSubmitting,
     setJobTraceById,
     setLabelDraft,
     setLabelOptions,
@@ -98,10 +94,6 @@ export function useGitLabItemScopeResetEffect(
     setReviewerOptionsLoading(false)
     setReviewerUpdating(false)
     setReviewerDraftId('')
-    setInlineCommentFilePath('')
-    setInlineCommentLine('')
-    setInlineCommentBody('')
-    setInlineCommentSubmitting(false)
     setExpandedJobId(null)
     setJobTraceById({})
     setRetryingJobId(null)
@@ -113,10 +105,6 @@ export function useGitLabItemScopeResetEffect(
     setDetailsSaving,
     setEditingDetails,
     setExpandedJobId,
-    setInlineCommentBody,
-    setInlineCommentFilePath,
-    setInlineCommentLine,
-    setInlineCommentSubmitting,
     setJobTraceById,
     setLabelDraft,
     setLabelOptions,

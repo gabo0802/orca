@@ -1,6 +1,6 @@
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
 import { CircleDot, ExternalLink, GitMerge, LoaderCircle, RefreshCw, Send, X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
@@ -12,6 +12,7 @@ import { GitLabConversationTab } from './gitlab-conversation-tab'
 import { GitLabDescriptionTab } from './gitlab-description-tab'
 import { GitLabFilesTab } from './gitlab-files-tab'
 import { GitLabPipelineTab } from './gitlab-pipeline-tab'
+import type { GitLabDialogRepoSelector } from './gitlab-item-dialog-types'
 import type { GitLabDetailsEditing } from './use-gitlab-details-editing'
 import type { GitLabItemDialogState } from './use-gitlab-item-dialog-state'
 import type { GitLabPipelineActions } from './use-gitlab-pipeline-actions'
@@ -24,6 +25,7 @@ type Props = {
   onClose: () => void
   onCreateWorkspace?: (item: GitLabWorkItem) => void
   headerActions?: ReactNode
+  repoSelector: GitLabDialogRepoSelector | null
   state: GitLabItemDialogState
   detailsEditing: GitLabDetailsEditing
   pipelineActions: GitLabPipelineActions
@@ -38,6 +40,7 @@ export function GitLabItemDialogView({
   onClose,
   onCreateWorkspace,
   headerActions,
+  repoSelector,
   state,
   detailsEditing,
   pipelineActions,
@@ -47,6 +50,7 @@ export function GitLabItemDialogView({
   updateCommentDraft
 }: Props) {
   const t = useTranslate()
+  const [tab, setTab] = useState('description')
   const { actionInFlight, commentDraft, commentSubmitting, details, error, loading } = state
   const Icon = item?.type === 'mr' ? GitMerge : CircleDot
   const prefix = item?.type === 'mr' ? '!' : '#'
@@ -59,6 +63,8 @@ export function GitLabItemDialogView({
   const visibleTitle = details?.item.title || item?.title || ''
   const visibleLabels = normalizeGitLabLabels(details?.item.labels ?? item?.labels ?? [])
   const canSubmitComment = hasBoundedCommentBodyText(commentDraft)
+  // MR-only tabs fall back when the pane switches to an issue.
+  const activeTab = !isMR && (tab === 'files' || tab === 'pipeline') ? 'description' : tab
 
   if (!item) {
     return null
@@ -132,7 +138,7 @@ export function GitLabItemDialogView({
         </div>
       </header>
 
-      <Tabs defaultValue="description" className="flex min-h-0 flex-1 flex-col">
+      <Tabs value={activeTab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
         <TabsList className="mx-5 mt-3 self-start">
           <TabsTrigger value="description">
             {t('auto.components.GitLabItemDialog.908d8d2a73', 'Description')}
@@ -167,23 +173,32 @@ export function GitLabItemDialogView({
           ) : null}
         </TabsList>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scrollbar-sleek">
-          {/* Why: a failed reread keeps the loaded content; the error replaces nothing and the write owns its feedback. */}
-          {error && !details ? (
-            <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {error}
-            </div>
-          ) : null}
-          <GitLabDescriptionTab
+        {/* The diff viewer owns its own scrolling and file tree, so it sits outside the padded scroller. */}
+        {activeTab === 'files' ? (
+          <GitLabFilesTab
             item={item}
             state={state}
-            detailsEditing={detailsEditing}
             reviewActions={reviewActions}
+            repoSelector={repoSelector}
           />
-          <GitLabConversationTab item={item} state={state} reviewActions={reviewActions} />
-          <GitLabFilesTab item={item} state={state} reviewActions={reviewActions} />
-          <GitLabPipelineTab item={item} state={state} pipelineActions={pipelineActions} />
-        </div>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scrollbar-sleek">
+            {/* Why: a failed reread keeps the loaded content; the error replaces nothing and the write owns its feedback. */}
+            {error && !details ? (
+              <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </div>
+            ) : null}
+            <GitLabDescriptionTab
+              item={item}
+              state={state}
+              detailsEditing={detailsEditing}
+              reviewActions={reviewActions}
+            />
+            <GitLabConversationTab item={item} state={state} reviewActions={reviewActions} />
+            <GitLabPipelineTab item={item} state={state} pipelineActions={pipelineActions} />
+          </div>
+        )}
       </Tabs>
 
       <footer className="flex-none space-y-3 border-t border-border/40 px-5 py-3">

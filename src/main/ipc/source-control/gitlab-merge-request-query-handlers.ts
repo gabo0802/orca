@@ -2,7 +2,13 @@ import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import type { TaskSourceContext } from '../../../shared/work-items/task-source-context'
 import type { Store } from '../../persistence/loading-store/store'
-import type { GitLabMRDraftFilter, GitLabMRInvolvement } from '../../../shared/gitlab/gitlab-types'
+import type {
+  GitLabMRDraftFilter,
+  GitLabMRFileContentsArgs,
+  GitLabMRInvolvement
+} from '../../../shared/gitlab/gitlab-types'
+import type { ProjectRef } from '../../gitlab/projects/project-ref-parser'
+import { getMRFileContents } from '../../gitlab/merge-requests/merge-request-file-contents'
 import {
   normalizeGitLabMRDraftFilter,
   normalizeGitLabMRInvolvement,
@@ -41,6 +47,25 @@ export function registerGitLabMergeRequestQueryHandlers(
         args.linkedMRIid ?? null,
         repoConnectionId(repo),
         ...hostedReviewOptionArgs(store, repo)
+      )
+    }
+  )
+
+  ipc.handle(
+    'gitlab:mrFileContents',
+    async (
+      _event,
+      args: GitLabRepoSelectorArgs & GitLabMRFileContentsArgs & { projectRef?: ProjectRef | null }
+    ) => {
+      const repo = assertRegisteredRepo(args, store)
+      return getMRFileContents(
+        repo.path,
+        args.file,
+        { baseSha: args.baseSha, headSha: args.headSha },
+        repo.issueSourcePreference,
+        repoConnectionId(repo),
+        args.projectRef,
+        localGitOptionArgs(store, repo)[0] ?? {}
       )
     }
   )

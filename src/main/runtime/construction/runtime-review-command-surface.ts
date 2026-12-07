@@ -65,6 +65,7 @@ export function installRuntimeReviewCommandSurface(
   Object.assign(target, {
     listGitLabRepoWorkItems: glq.listGitLabRepoWorkItems.bind(glq),
     listGitLabRepoMRs: glq.listGitLabRepoMRs.bind(glq),
+    getGitLabRepoMRFileContents: glq.getGitLabRepoMRFileContents.bind(glq),
     listGitLabRepoIssues: glq.listGitLabRepoIssues.bind(glq),
     listGitLabRepoTodos: glq.listGitLabRepoTodos.bind(glq),
     diagnoseGitLabAuth: glq.diagnoseGitLabAuth.bind(glq),

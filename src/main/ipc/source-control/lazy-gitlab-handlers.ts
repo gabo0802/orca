@@ -27,6 +27,7 @@ const GITLAB_IPC_CHANNELS = [
   'gitlab:updateMRReviewers',
   'gitlab:addMRComment',
   'gitlab:addMRInlineComment',
+  'gitlab:mrFileContents',
   'gitlab:resolveMRDiscussion',
   'gitlab:jobTrace',
   'gitlab:retryJob'
