@@ -6,6 +6,7 @@ import type {
   GitLabIssueFilter
 } from '@/components/task-page/task-page-localized-options'
 import type {
+  GitLabMRDraftFilter,
   GitLabMRInvolvement,
   GitLabWorkItem,
   GitLabTodo
@@ -76,6 +77,9 @@ export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel)
   const [gitlabMRInvolvement, setGitlabMRInvolvement] = useState<GitLabMRInvolvement | null>(
     savedGitlabTaskView.mrInvolvement
   )
+  const [gitlabMRDraft, setGitlabMRDraft] = useState<GitLabMRDraftFilter | null>(
+    savedGitlabTaskView.mrDraft
+  )
   const [gitlabItems, setGitlabItems] = useState<GitLabWorkItem[]>([])
   const [gitlabListQueryKey, setGitlabListQueryKey] = useState<string | null>(null)
   const [gitlabLoading, setGitlabLoading] = useState(false)
@@ -110,9 +114,10 @@ export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel)
     saveGitLabTaskView({
       view: gitlabView,
       filter: activeGitlabFilter,
-      mrInvolvement: gitlabMRInvolvement
+      mrInvolvement: gitlabMRInvolvement,
+      mrDraft: gitlabMRDraft
     })
-  }, [activeGitlabFilter, gitlabMRInvolvement, gitlabView])
+  }, [activeGitlabFilter, gitlabMRDraft, gitlabMRInvolvement, gitlabView])
   const displayedGitLabItems = useMemo(() => {
     if (gitlabView === 'issues') {
       return gitlabItems.filter((item) => item.type === 'issue')
@@ -140,6 +145,8 @@ export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel)
     setGitlabFilter: typeof setGitlabFilter
     gitlabMRInvolvement: typeof gitlabMRInvolvement
     setGitlabMRInvolvement: typeof setGitlabMRInvolvement
+    gitlabMRDraft: typeof gitlabMRDraft
+    setGitlabMRDraft: typeof setGitlabMRDraft
     gitlabItems: typeof gitlabItems
     setGitlabItems: typeof setGitlabItems
     gitlabListQueryKey: typeof gitlabListQueryKey
@@ -178,6 +185,8 @@ export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel)
   nextModel.setGitlabFilter = setGitlabFilter
   nextModel.gitlabMRInvolvement = gitlabMRInvolvement
   nextModel.setGitlabMRInvolvement = setGitlabMRInvolvement
+  nextModel.gitlabMRDraft = gitlabMRDraft
+  nextModel.setGitlabMRDraft = setGitlabMRDraft
   nextModel.gitlabItems = gitlabItems
   nextModel.setGitlabItems = setGitlabItems
   nextModel.gitlabListQueryKey = gitlabListQueryKey

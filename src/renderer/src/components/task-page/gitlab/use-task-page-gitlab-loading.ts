@@ -15,19 +15,10 @@ import type { GitLabDialogRepoSelector } from '../../gitlab-item-dialog/gitlab-i
 import type { GitLabWorkItem, GitLabTodo } from '../../../../../shared/gitlab/gitlab-types'
 import { getTaskPageRepoSourceContext } from '../../../lib/work-items/task-repo-source-context'
 import { isGitLabIssueFilter, isGitLabMRFilter } from '../task-page-source-context'
+import { gitLabListQueryKey } from './gitlab-list-query-key'
 
 // Leave headroom below the runtime RPC foreground concurrency of eight for sidebar and other callers.
 export const GITLAB_TASK_FETCH_CONCURRENCY = 6
-
-// Rows and errors belong to the query that loaded them, so a changed filter never shows the previous filter's rows.
-export function gitLabListQueryKey(
-  view: string,
-  filter: string,
-  involvement: string | null,
-  reposKey: string
-): string {
-  return JSON.stringify([view, filter, view === 'mrs' ? involvement : null, reposKey])
-}
 
 function gitLabTaskRepoSelector(repo: Repo): GitLabDialogRepoSelector {
   return {
@@ -53,6 +44,7 @@ type GitLabLoadingInput = Pick<
   | 'setGitlabTodosLoading'
   | 'activeGitlabFilter'
   | 'gitlabMRInvolvement'
+  | 'gitlabMRDraft'
   | 'gitlabItems'
   | 'gitlabError'
   | 'gitlabLoading'
@@ -79,6 +71,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
     setGitlabTodosLoading,
     activeGitlabFilter,
     gitlabMRInvolvement,
+    gitlabMRDraft,
     gitlabListQueryKey,
     setGitlabListQueryKey,
     unreachableTaskSourceHostIds,
@@ -89,6 +82,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
     gitlabView,
     activeGitlabFilter,
     gitlabMRInvolvement,
+    gitlabMRDraft,
     selectedReposKey
   )
   // Filter chips also bump the nonce; only a bump with the same query is Refresh.
@@ -96,7 +90,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
   // Fetch issues and MRs separately so a failure stays scoped to its tab.
   useEffect(() => {
     // Consumed before any early return, so a Refresh that loads nothing here is never replayed later.
-    const query = `${gitlabView}:${activeGitlabFilter ?? ''}:${gitlabMRInvolvement ?? ''}`
+    const query = `${gitlabView}:${activeGitlabFilter ?? ''}:${gitlabMRInvolvement ?? ''}:${gitlabMRDraft ?? ''}`
     const userRefresh =
       gitlabRefreshNonce !== lastRefreshRef.current.nonce && query === lastRefreshRef.current.query
     lastRefreshRef.current = { nonce: gitlabRefreshNonce, query }
@@ -166,6 +160,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
                 ...selector,
                 state: activeMRFilter ?? 'opened',
                 ...(gitlabMRInvolvement ? { involvement: gitlabMRInvolvement } : {}),
+                ...(gitlabMRDraft ? { draft: gitlabMRDraft } : {}),
                 page: 1,
                 perPage: 50
               })
@@ -256,6 +251,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
     gitlabView,
     activeGitlabFilter,
     gitlabMRInvolvement,
+    gitlabMRDraft,
     gitlabRefreshNonce,
     selectedReposKey,
     unreachableTaskSourceHostKey,

@@ -325,6 +325,9 @@ export type MRListState = 'opened' | 'merged' | 'closed' | 'all'
 /** Narrows an MR list to the signed-in user's part in each MR; absent means everyone's. */
 export type GitLabMRInvolvement = 'authored' | 'reviewing'
 
+/** Narrows an MR list by draft status; absent means drafts and ready MRs alike. */
+export type GitLabMRDraftFilter = 'only' | 'exclude'
+
 // Why: totalCount / totalPages come from X-Total / X-Total-Pages headers via `glab api -i`.
 export type GitLabPagedResult<T> = {
   items: T[]

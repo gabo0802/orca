@@ -1,4 +1,8 @@
-import type { GitLabMRInvolvement, MRListState } from '../../../shared/gitlab/gitlab-types'
+import type {
+  GitLabMRDraftFilter,
+  GitLabMRInvolvement,
+  MRListState
+} from '../../../shared/gitlab/gitlab-types'
 
 export type GitLabIssueListState = 'opened' | 'closed' | 'all'
 
@@ -19,6 +23,10 @@ export function normalizeGitLabMRListState(value: unknown): MRListState {
 
 export function normalizeGitLabMRInvolvement(value: unknown): GitLabMRInvolvement | undefined {
   return value === 'authored' || value === 'reviewing' ? value : undefined
+}
+
+export function normalizeGitLabMRDraftFilter(value: unknown): GitLabMRDraftFilter | undefined {
+  return value === 'only' || value === 'exclude' ? value : undefined
 }
 
 export function normalizeGitLabIssueListState(value: unknown): GitLabIssueListState {

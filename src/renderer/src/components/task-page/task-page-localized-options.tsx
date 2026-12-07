@@ -15,7 +15,10 @@ import {
   type LinearViewMode
 } from '../../../../shared/linear/issue-view-resume-state'
 import { getTaskPresetQuery } from '../../../../shared/work-items/task-preset-query'
-import type { GitLabMRInvolvement } from '../../../../shared/gitlab/gitlab-types'
+import type {
+  GitLabMRDraftFilter,
+  GitLabMRInvolvement
+} from '../../../../shared/gitlab/gitlab-types'
 import type { GitHubPRStateChip, GitHubPRWhoChip } from './github/listing/task-page-pr-chips'
 import type { TaskProvider } from '../../../../shared/work-items/task-providers'
 import type { TaskViewPresetId } from '../../../../shared/ui-chrome/ui-chrome-types'
@@ -63,6 +66,17 @@ export const getGitLabMRFilters = createLocalizedCatalog(
 )
 
 // Who the MR list is narrowed to, chosen alongside its state; null lists everyone's.
+export const getGitLabMRDraftFilters = createLocalizedCatalog(
+  (): { id: GitLabMRDraftFilter | null; label: string }[] => [
+    { id: null, label: translate('auto.components.TaskPage.gitlabDraftAll', 'All') },
+    { id: 'only', label: translate('auto.components.TaskPage.gitlabDraftOnly', 'Drafts only') },
+    {
+      id: 'exclude',
+      label: translate('auto.components.TaskPage.gitlabDraftExclude', 'Hide drafts')
+    }
+  ]
+)
+
 export const getGitLabMRInvolvementFilters = createLocalizedCatalog(
   (): { id: GitLabMRInvolvement | null; label: string }[] => [
     {

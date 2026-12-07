@@ -2,8 +2,9 @@ import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import type { TaskSourceContext } from '../../../shared/work-items/task-source-context'
 import type { Store } from '../../persistence/loading-store/store'
-import type { GitLabMRInvolvement } from '../../../shared/gitlab/gitlab-types'
+import type { GitLabMRDraftFilter, GitLabMRInvolvement } from '../../../shared/gitlab/gitlab-types'
 import {
+  normalizeGitLabMRDraftFilter,
   normalizeGitLabMRInvolvement,
   normalizeGitLabMRListState,
   normalizeGitLabPositiveInteger,
@@ -67,6 +68,7 @@ export function registerGitLabMergeRequestQueryHandlers(
         perPage?: number
         query?: string
         involvement?: GitLabMRInvolvement
+        draft?: GitLabMRDraftFilter
       }
     ) => {
       const repo = assertRegisteredRepo(args, store)
@@ -82,7 +84,10 @@ export function registerGitLabMergeRequestQueryHandlers(
         normalizeGitLabSearchQuery(args.query),
         repoConnectionId(repo),
         localGitOptionArgs(store, repo)[0] ?? {},
-        { involvement: normalizeGitLabMRInvolvement(args.involvement) }
+        {
+          involvement: normalizeGitLabMRInvolvement(args.involvement),
+          draft: normalizeGitLabMRDraftFilter(args.draft)
+        }
       )
     }
   )

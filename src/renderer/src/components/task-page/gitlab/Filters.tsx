@@ -4,7 +4,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { RailPageRefreshButton } from '@/components/rail-page/RailPageHeader'
 import { RailPageFilterButton, RailPageViews } from '@/components/rail-page/RailPageToolbar'
-import { getGitLabMRInvolvementFilters } from '@/components/task-page/task-page-localized-options'
+import {
+  getGitLabMRDraftFilters,
+  getGitLabMRInvolvementFilters
+} from '@/components/task-page/task-page-localized-options'
 import { TaskPageListBands } from '../ListBands'
 import { TaskPageRepositoryScope } from '../RepositoryScope'
 
@@ -51,7 +54,9 @@ export function TaskPageGitLabFilters({
     gitlabTodosLoading,
     activeGitlabFilter,
     gitlabMRInvolvement,
-    setGitlabMRInvolvement
+    setGitlabMRInvolvement,
+    gitlabMRDraft,
+    setGitlabMRDraft
   } = model
   const refresh = (
     <RailPageRefreshButton
@@ -71,7 +76,8 @@ export function TaskPageGitLabFilters({
           <RailPageFilterButton
             activeCount={
               Number(activeGitlabFilter !== 'opened') +
-              Number(gitlabView === 'mrs' && gitlabMRInvolvement !== null)
+              Number(gitlabView === 'mrs' && gitlabMRInvolvement !== null) +
+              Number(gitlabView === 'mrs' && gitlabMRDraft !== null)
             }
           />
         </PopoverTrigger>
@@ -103,6 +109,20 @@ export function TaskPageGitLabFilters({
                       active={gitlabMRInvolvement === id}
                       onSelect={() => {
                         setGitlabMRInvolvement(id)
+                        setGitlabRefreshNonce((n) => n + 1)
+                      }}
+                    />
+                  ))}
+                </div>
+                <span aria-hidden className="h-4 w-px bg-border/60" />
+                <div className="flex flex-wrap gap-2">
+                  {getGitLabMRDraftFilters().map(({ id, label }) => (
+                    <FilterChip
+                      key={id ?? 'all'}
+                      label={label}
+                      active={gitlabMRDraft === id}
+                      onSelect={() => {
+                        setGitlabMRDraft(id)
                         setGitlabRefreshNonce((n) => n + 1)
                       }}
                     />

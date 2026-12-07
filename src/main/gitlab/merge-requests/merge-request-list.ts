@@ -1,4 +1,5 @@
 import type {
+  GitLabMRDraftFilter,
   GitLabMRInvolvement,
   ListMergeRequestsResult,
   MRListState
@@ -45,6 +46,11 @@ async function involvementFilterParam(
   return `&${INVOLVEMENT_PARAM[involvement]}=${viewerId}`
 }
 
+// GitLab's list API names the draft filter by its legacy WIP term on every supported version.
+function draftFilterParam(draft: GitLabMRDraftFilter | undefined): string {
+  return draft ? `&wip=${draft === 'only' ? 'yes' : 'no'}` : ''
+}
+
 function mrListStateFlags(state: MRListState): string[] {
   switch (state) {
     case 'opened':
@@ -67,7 +73,7 @@ export async function listMergeRequests(
   query?: string,
   connectionId?: string | null,
   localGitOptions: LocalGitExecOptions = {},
-  { involvement }: { involvement?: GitLabMRInvolvement } = {}
+  { involvement, draft }: { involvement?: GitLabMRInvolvement; draft?: GitLabMRDraftFilter } = {}
 ): Promise<ListMergeRequestsResult> {
   const knownHosts = await getGlabKnownHosts(connectionId, localGitOptions)
   // Resolve the same preference-selected project as issue listings.
@@ -136,8 +142,12 @@ export async function listMergeRequests(
         glabRepoExecOptions(repoPath, connectionId, localGitOptions)
       )
       const data = parseGlabJsonList<Parameters<typeof mapMRToWorkItem>[0]>(stdout)
+      // The glab CLI fallback has no portable draft flag, so narrow this page locally.
+      const items = data
+        .map((d) => mapMRToWorkItem(d, 'unknown'))
+        .filter((item) => !draft || (item.state === 'draft') === (draft === 'only'))
       return {
-        items: data.map((d) => mapMRToWorkItem(d, 'unknown')),
+        items,
         page,
         perPage,
         // CLI listings omit total headers; infer whether another page may exist.
@@ -161,7 +171,7 @@ export async function listMergeRequests(
   const searchParam = query?.trim() ? `&search=${encodeURIComponent(query.trim())}` : ''
   const path =
     `projects/${encodedProject(projectRef.path)}/merge_requests?` +
-    `page=${page}&per_page=${perPage}&order_by=updated_at&sort=desc&with_merge_status_recheck=false${stateParam}${searchParam}`
+    `page=${page}&per_page=${perPage}&order_by=updated_at&sort=desc&with_merge_status_recheck=false${stateParam}${searchParam}${draftFilterParam(draft)}`
   const repoId = projectRef.path
   const execOptions = glabRepoExecOptions(repoPath, connectionId, localGitOptions)
   // A filtered list pins the project's host so the user lookup and the list share one account.

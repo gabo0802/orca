@@ -1,4 +1,7 @@
-import type { GitLabMRInvolvement } from '../../../../../shared/gitlab/gitlab-types'
+import type {
+  GitLabMRDraftFilter,
+  GitLabMRInvolvement
+} from '../../../../../shared/gitlab/gitlab-types'
 import type { GitLabIssueFilter, GitLabTaskFilter } from '../task-page-localized-options'
 
 export type GitLabTaskView = 'issues' | 'mrs' | 'todos'
@@ -7,6 +10,7 @@ export type GitLabTaskViewState = {
   view: GitLabTaskView
   filter: GitLabTaskFilter | GitLabIssueFilter
   mrInvolvement: GitLabMRInvolvement | null
+  mrDraft: GitLabMRDraftFilter | null
 }
 
 // Per-device view preference, so it stays out of task resume state (see task-resume-state-params.ts).
@@ -16,11 +20,13 @@ const VIEWS: readonly GitLabTaskView[] = ['issues', 'mrs', 'todos']
 const MR_FILTERS: readonly GitLabTaskFilter[] = ['opened', 'merged', 'closed', 'all']
 const ISSUE_FILTERS: readonly GitLabIssueFilter[] = ['opened', 'assigned-to-me']
 const MR_INVOLVEMENTS: readonly GitLabMRInvolvement[] = ['authored', 'reviewing']
+const MR_DRAFT_FILTERS: readonly GitLabMRDraftFilter[] = ['only', 'exclude']
 
 export const DEFAULT_GITLAB_TASK_VIEW_STATE: GitLabTaskViewState = {
   view: 'mrs',
   filter: 'opened',
-  mrInvolvement: null
+  mrInvolvement: null,
+  mrDraft: null
 }
 
 function isMember<T extends string>(catalog: readonly T[], value: unknown): value is T {
@@ -46,14 +52,16 @@ export function resolveGitLabTaskViewState(raw: unknown): GitLabTaskViewState {
   const mrInvolvement = isMember(MR_INVOLVEMENTS, record.mrInvolvement)
     ? record.mrInvolvement
     : null
-  return { view, filter, mrInvolvement }
+  const mrDraft = isMember(MR_DRAFT_FILTERS, record.mrDraft) ? record.mrDraft : null
+  return { view, filter, mrInvolvement, mrDraft }
 }
 
 function isDefaultState(state: GitLabTaskViewState): boolean {
   return (
     state.view === DEFAULT_GITLAB_TASK_VIEW_STATE.view &&
     state.filter === DEFAULT_GITLAB_TASK_VIEW_STATE.filter &&
-    state.mrInvolvement === DEFAULT_GITLAB_TASK_VIEW_STATE.mrInvolvement
+    state.mrInvolvement === DEFAULT_GITLAB_TASK_VIEW_STATE.mrInvolvement &&
+    state.mrDraft === DEFAULT_GITLAB_TASK_VIEW_STATE.mrDraft
   )
 }
 
