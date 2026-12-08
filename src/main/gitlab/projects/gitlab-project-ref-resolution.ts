@@ -6,6 +6,7 @@ import { UNSIGNED_REMOTE_NAME_LISTING_TTL_MS } from '../../git/remotes/remote-na
 import { NEGATIVE_ENTRY_TTL_MS } from '../../git/remotes/remote-ref-probe-cache'
 import { readLocalGitConfigSignature } from '../../github/repositories/local-git-config-signature'
 import { clearProjectRefInFlight, runProjectRefProbeOnce } from './project-ref-inflight'
+import { rememberLocalGitLabRepoHost } from '../requests/gitlab-direct-api-hosts'
 import {
   _resetGlabUnauthenticatedHosts,
   getGlabPartialHosts,
@@ -92,6 +93,13 @@ export async function getProjectRefForRemoteWithSignature(
   const runtimeKey = connectionId ?? `local:${localGitOptions.wslDistro ?? 'host'}`
   const cacheKey = `${runtimeKey}\0${repoPath}\0${remoteName}\0${knownHosts.join(',')}`
   const configSignature = await initialSignature
+  // Fork: a local repository's GitLab host lets glab's reads go straight to the API (see gitlab-direct-api).
+  const rememberRepoHost = (value: ProjectRef | null): ProjectRef | null => {
+    if (value && !connectionId && !localGitOptions.wslDistro) {
+      rememberLocalGitLabRepoHost(repoPath, value.host)
+    }
+    return value
+  }
   const cached = projectRefCache.get(cacheKey)
   if (cached) {
     if (
@@ -99,7 +107,7 @@ export async function getProjectRefForRemoteWithSignature(
       (configSignature !== undefined || (!connectionId && !localGitOptions.wslDistro)) &&
       cached.configSignature === configSignature
     ) {
-      return cached.value
+      return rememberRepoHost(cached.value)
     }
     projectRefCache.delete(cacheKey)
   }
@@ -115,7 +123,7 @@ export async function getProjectRefForRemoteWithSignature(
       localGitOptions,
       configSignature
     )
-  )
+  ).then(rememberRepoHost)
 }
 
 async function resolveProjectRefForRemote(

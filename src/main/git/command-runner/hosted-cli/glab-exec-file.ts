@@ -8,6 +8,7 @@ import { execFileCaptureToTermination } from '../process-capture/exec-file-captu
 import { logHostedCliDeadlineKill } from './hosted-cli-deadline-log'
 import type { GitExecOptions } from '../git-exec-options'
 import { startGitLabCallTiming } from '../../../gitlab/requests/gitlab-call-timing-log'
+import { runDirectGitLabApi } from '../../../gitlab/requests/gitlab-direct-api'
 import { argsLookIdempotent } from './gh-idempotency'
 import {
   isTransientGhError,
@@ -52,6 +53,11 @@ export async function glabExecFileAsync(
   args: string[],
   options: GlabExecOptions = {}
 ): Promise<{ stdout: string; stderr: string }> {
+  // Fork: reads go straight to the GitLab API when glab's sign-in allows it; anything else still runs glab.
+  const direct = await runDirectGitLabApi(args, options, readGlabConfigValue)
+  if (direct) {
+    return direct
+  }
   // Fork: time every call so a slow load shows whether glab's startup or the server is the cost.
   const finishTiming = startGitLabCallTiming('glab', args)
   try {
@@ -62,6 +68,10 @@ export async function glabExecFileAsync(
     finishTiming(false)
     throw err
   }
+}
+
+function readGlabConfigValue(args: string[]): Promise<string> {
+  return glabExecFileAsync(args).then((result) => result.stdout.trim())
 }
 
 async function runGlab(
