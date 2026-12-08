@@ -15,6 +15,7 @@ import type { GitLabDialogRepoSelector } from '../../gitlab-item-dialog/gitlab-i
 import type { GitLabWorkItem, GitLabTodo } from '../../../../../shared/gitlab/gitlab-types'
 import { getTaskPageRepoSourceContext } from '../../../lib/work-items/task-repo-source-context'
 import { isGitLabIssueFilter, isGitLabMRFilter } from '../task-page-source-context'
+import { rememberCompleteGitLabList, showRememberedGitLabList } from './gitlab-list-memory'
 
 // Leave headroom below the runtime RPC foreground concurrency of eight for sidebar and other callers.
 export const GITLAB_TASK_FETCH_CONCURRENCY = 6
@@ -130,6 +131,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
     const capabilityChecks: GitLabCapabilityChecks = new Map()
     setGitlabLoading(true)
     setGitlabError(null)
+    showRememberedGitLabList(currentListQueryKey, setGitlabItems, setGitlabListQueryKey)
     const fetchItems =
       gitlabView === 'issues'
         ? (repo: (typeof eligibleRepos)[0]) => {
@@ -237,6 +239,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
         merged.sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
         setGitlabItems(merged)
         setGitlabListQueryKey(currentListQueryKey)
+        rememberCompleteGitLabList(currentListQueryKey, merged, errs)
         // Show failures only when no usable rows remain; mixed selections may include non-GitLab repos.
         if (errs.length > 0 && merged.length === 0) {
           setGitlabError(errs[0])
