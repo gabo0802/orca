@@ -2,7 +2,7 @@ import React from 'react'
 import { AlertTriangle, ExternalLink, LoaderCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
+import { GitLabMarkdown } from './markdown/GitLabMarkdown'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -182,9 +182,8 @@ export function CommentCard({
           {comment.line ? `:${comment.line}` : ''}
         </div>
       ) : null}
-      <CommentMarkdown
+      <GitLabMarkdown
         content={comment.body}
-        variant="document"
         className="min-w-0 max-w-full overflow-hidden break-words text-[13px] leading-relaxed [&_a]:break-all [&_code]:break-words [&_pre]:max-w-full"
       />
     </div>

@@ -11,6 +11,7 @@ import { recordGitLabProjectRecent } from '../../gitlab/projects/gitlab-project-
 import { getWorkItemByProjectRef, listWorkItems } from '../../gitlab/work-items/work-item-queries'
 import { getWorkItemDetails } from '../../gitlab/work-items/work-item-details'
 import type { ProjectRef } from '../../gitlab/projects/project-ref-parser'
+import { fetchGitLabUploadImage } from '../../gitlab/uploads/gitlab-upload-image'
 
 import {
   type GitLabRepoSelectorArgs,
@@ -88,6 +89,26 @@ export function registerGitLabWorkItemHandlers(
       return args.background
         ? guardWslUncPathAccess(repo.path, read, { wslDistro: localGitOptions.wslDistro })
         : read()
+    }
+  )
+
+  ipc.handle(
+    'gitlab:uploadImage',
+    async (
+      _event,
+      args: GitLabRepoSelectorArgs & { path: string; projectRef?: ProjectRef | null }
+    ) => {
+      const repo = assertRegisteredRepo(args, store)
+      return typeof args.path === 'string'
+        ? fetchGitLabUploadImage(
+            repo.path,
+            args.path,
+            repo.issueSourcePreference,
+            repoConnectionId(repo),
+            args.projectRef,
+            localGitOptionArgs(store, repo)[0] ?? {}
+          )
+        : null
     }
   )
 

@@ -120,6 +120,8 @@ export function createRuntimeGitLabApi(transport: RuntimeGitLabTransport): GitLa
       }
       return route<GitLabApiResult<'workItemDetails'>>(GITLAB_WEB_RPC_METHODS.workItemDetails, args)
     },
+    // Remote runtimes do not serve attachments yet; the image falls back to its link.
+    uploadImage: () => Promise.resolve(null),
     closeMR: (args) =>
       route<GitLabApiResult<'closeMR'>>(GITLAB_WEB_RPC_METHODS.closeMR, {
         ...args,

@@ -20,6 +20,7 @@ const GITLAB_IPC_CHANNELS = [
   'gitlab:listWorkItems',
   'gitlab:workItemDetails',
   'gitlab:workItemByPath',
+  'gitlab:uploadImage',
   'gitlab:closeMR',
   'gitlab:reopenMR',
   'gitlab:mergeMR',

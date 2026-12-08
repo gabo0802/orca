@@ -116,6 +116,10 @@ export type GitLabApi = {
       summaryOnly?: boolean
     }
   ) => Promise<GitLabWorkItemDetails | null>
+  /** A Markdown attachment image (`/uploads/<secret>/<file>`) as a data URL; null when unreadable. */
+  uploadImage: (
+    args: GitLabRepoSelectorArgs & { path: string; projectRef?: GitLabProjectRef | null }
+  ) => Promise<string | null>
   closeMR: (
     args: GitLabRepoSelectorArgs & {
       iid: number

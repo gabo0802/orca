@@ -1,6 +1,9 @@
 import { useCallback, useMemo } from 'react'
 import { getTaskSourceCacheScope } from '../../../../shared/work-items/task-source-context'
+import { gitLabProjectWebUrl } from '../../../../shared/gitlab/gitlab-markdown-uploads'
 import { GitLabItemDialogView } from './gitlab-item-dialog-view'
+import { GitLabMarkdownSourceContext } from './markdown/GitLabMarkdown'
+import type { GitLabMarkdownSource } from './markdown/gitlab-upload-images'
 import type { GitLabDialogRepoSelector, GitLabItemDialogProps } from './gitlab-item-dialog-types'
 import { useGitLabDetailsEditing } from './use-gitlab-details-editing'
 import {
@@ -49,6 +52,19 @@ export default function GitLabItemDialog({
     }
   }, [repoId, repoPath, sourceContext])
   const updateCommentDraft = state.updateCommentDraft
+  const projectRef = item?.projectRef
+  const itemUrl = item?.url
+  const markdownSource = useMemo<GitLabMarkdownSource | null>(
+    () =>
+      repoSelector
+        ? {
+            repoSelector,
+            ...(projectRef ? { projectRef } : {}),
+            projectWebUrl: gitLabProjectWebUrl(itemUrl)
+          }
+        : null,
+    [itemUrl, projectRef, repoSelector]
+  )
 
   useGitLabItemDetailsEffect(item, repoSelector, state)
   useGitLabItemScopeResetEffect(detailsOwner, state)
@@ -62,19 +78,21 @@ export default function GitLabItemDialog({
   const primaryActions = useGitLabPrimaryActions(item, itemId, repoSelector, state, handleRefresh)
 
   return (
-    <GitLabItemDialogView
-      item={item}
-      onClose={onClose}
-      onCreateWorkspace={onCreateWorkspace}
-      headerActions={headerActions}
-      repoSelector={repoSelector}
-      state={state}
-      detailsEditing={detailsEditing}
-      pipelineActions={pipelineActions}
-      primaryActions={primaryActions}
-      reviewActions={reviewActions}
-      handleRefresh={handleRefresh}
-      updateCommentDraft={updateCommentDraft}
-    />
+    <GitLabMarkdownSourceContext.Provider value={markdownSource}>
+      <GitLabItemDialogView
+        item={item}
+        onClose={onClose}
+        onCreateWorkspace={onCreateWorkspace}
+        headerActions={headerActions}
+        repoSelector={repoSelector}
+        state={state}
+        detailsEditing={detailsEditing}
+        pipelineActions={pipelineActions}
+        primaryActions={primaryActions}
+        reviewActions={reviewActions}
+        handleRefresh={handleRefresh}
+        updateCommentDraft={updateCommentDraft}
+      />
+    </GitLabMarkdownSourceContext.Provider>
   )
 }
