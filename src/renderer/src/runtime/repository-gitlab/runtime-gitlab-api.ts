@@ -46,6 +46,10 @@ export function createRuntimeGitLabApi(transport: RuntimeGitLabTransport): GitLa
     mrForBranch: () => Promise.resolve(null),
     mr: () => Promise.resolve(null),
     listMRs: async (args) => {
+      if (args.skipInsights) {
+        // Fork: the rows-first preview is read locally only; remote servers answer the full list read alone.
+        throw new Error('A rows-first preview is not available from a remote server.')
+      }
       if (!args.involvement && !args.draft) {
         return route<GitLabApiResult<'listMRs'>>(GITLAB_WEB_RPC_METHODS.listMRs, args)
       }

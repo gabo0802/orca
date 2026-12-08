@@ -55,6 +55,8 @@ export type GitLabApi = {
       query?: string
       involvement?: GitLabMRInvolvement
       draft?: GitLabMRDraftFilter
+      /** Fork: rows only, without the MR board's pipeline, approval and size columns. */
+      skipInsights?: boolean
     }
   ) => Promise<ListMergeRequestsResult>
   /** The merged filter excludes issues. */

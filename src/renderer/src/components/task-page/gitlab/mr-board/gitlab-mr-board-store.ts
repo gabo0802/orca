@@ -49,6 +49,11 @@ export function setMRBoardPrefs(prefs: MRBoardPrefs): void {
   publish({ ...current(), prefs })
 }
 
+/** The board's current preferences, for code outside React. */
+export function readMRBoardPrefs(): MRBoardPrefs {
+  return current().prefs
+}
+
 export function setMRBoardQuery(query: string): void {
   publish({ ...current(), query })
 }

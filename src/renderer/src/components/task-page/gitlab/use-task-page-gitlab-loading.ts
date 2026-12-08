@@ -18,7 +18,13 @@ import { isGitLabIssueFilter, isGitLabMRFilter } from '../task-page-source-conte
 import { gitLabListQueryKey } from './gitlab-list-query-key'
 import { recordMRFirstPages, type MRRepoPage } from './mr-board/gitlab-mr-pagination-store'
 import { fetchGitLabMRFirstPage } from './mr-board/fetch-gitlab-mr-first-page'
-import { rememberCompleteGitLabList, showRememberedGitLabList } from './gitlab-list-memory'
+import {
+  recallGitLabList,
+  rememberCompleteGitLabList,
+  showRememberedGitLabList
+} from './gitlab-list-memory'
+import { previewGitLabMRRows } from './mr-board/preview-gitlab-mr-rows'
+import { fetchGitLabIssues } from './fetch-gitlab-issues'
 
 // Leave headroom below the runtime RPC foreground concurrency of eight for sidebar and other callers.
 export const GITLAB_TASK_FETCH_CONCURRENCY = 6
@@ -129,44 +135,34 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
     setGitlabLoading(true)
     setGitlabError(null)
     showRememberedGitLabList(currentListQueryKey, setGitlabItems, setGitlabListQueryKey)
+    const mrQuery = {
+      state: activeMRFilter ?? 'opened',
+      involvement: gitlabMRInvolvement,
+      draft: gitlabMRDraft
+    }
+    let fullListLanded = false
+    if (gitlabView === 'mrs' && !recallGitLabList(currentListQueryKey)) {
+      // Fork: rows first; the board's columns fill in when the full list lands.
+      previewGitLabMRRows(eligibleRepos, gitLabTaskRepoSelector, mrQuery, (rows) => {
+        if (!stale && !fullListLanded) {
+          setGitlabItems(rows)
+          setGitlabListQueryKey(currentListQueryKey)
+        }
+      })
+    }
     const fetchItems =
       gitlabView === 'issues'
-        ? (repo: (typeof eligibleRepos)[0]) => {
-            const isAssignedToMe = activeIssueFilter === 'assigned-to-me'
-            const selector = gitLabTaskRepoSelector(repo)
-            return gitLabApiFor(selector)
-              .listIssues({
-                ...selector,
-                state: 'opened',
-                assignee: isAssignedToMe ? '@me' : undefined,
-                limit: 50
-              })
-              .then((result) => {
-                const typed = result as {
-                  items: GitLabWorkItem[]
-                  error?: {
-                    type?: string
-                    message: string
-                  }
-                }
-                // Non-GitLab repos in mixed selections return not_found; omit them without a false failure banner.
-                const error = typed.error?.type === 'not_found' ? undefined : typed.error
-                return {
-                  repo,
-                  items: typed.items,
-                  error
-                }
-              })
-          }
+        ? (repo: (typeof eligibleRepos)[0]) =>
+            fetchGitLabIssues(
+              repo,
+              gitLabTaskRepoSelector(repo),
+              activeIssueFilter === 'assigned-to-me'
+            )
         : (repo: (typeof eligibleRepos)[0]) =>
             fetchGitLabMRFirstPage(
               repo,
               gitLabTaskRepoSelector(repo),
-              {
-                state: activeMRFilter ?? 'opened',
-                involvement: gitlabMRInvolvement,
-                draft: gitlabMRDraft
-              },
+              mrQuery,
               capabilityChecks,
               firstPages
             )
@@ -193,6 +189,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
         if (stale) {
           return
         }
+        fullListLanded = true
         const merged: GitLabWorkItem[] = []
         const errs: string[] = []
         for (const r of results) {
