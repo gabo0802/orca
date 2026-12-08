@@ -29,6 +29,7 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
     previousViewBeforeArtifacts: 'terminal',
     setActiveView: (view) => set({ activeView: view }),
     taskPageData: {},
+    taskPageLeftData: {},
     taskResumeState: undefined,
     taskListPosition: null,
     githubTaskDrawerWorkItem: null,
@@ -207,6 +208,9 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
         return {
           activeView: state.previousViewBeforeTasks,
           taskPageData: {},
+          // Closing resets the page, so keep what it showed for the next bare open to resume.
+          taskPageLeftData:
+            state.activeView === 'tasks' ? state.taskPageData : state.taskPageLeftData,
           githubTaskDrawerWorkItem: null,
           worktreeNavHistoryIndex: nextHistoryIndex
         }
