@@ -26,7 +26,12 @@ const left: TaskPageData = {
 
 describe('resolveTaskPageOpenData', () => {
   it('resumes the open item and source when Tasks is reopened from another view', () => {
-    expect(resolveTaskPageOpenData({}, { activeView: 'terminal', taskPageData: left })).toEqual({
+    expect(
+      resolveTaskPageOpenData(
+        {},
+        { activeView: 'terminal', taskPageData: left, taskPageLeftData: {} }
+      )
+    ).toEqual({
       taskSource: 'gitlab',
       preselectedRepoId: 'repo-1',
       openGitLabWorkItem: mergeRequest,
@@ -35,17 +40,37 @@ describe('resolveTaskPageOpenData', () => {
   })
 
   it('still resets the page on a bare open while Tasks is showing', () => {
-    expect(resolveTaskPageOpenData({}, { activeView: 'tasks', taskPageData: left })).toEqual({})
+    expect(
+      resolveTaskPageOpenData({}, { activeView: 'tasks', taskPageData: left, taskPageLeftData: {} })
+    ).toEqual({})
   })
 
   it('lets an explicit target replace what was left open', () => {
     const requested: TaskPageData = { taskSource: 'github' }
-    expect(resolveTaskPageOpenData(requested, { activeView: 'terminal', taskPageData: left })).toBe(
-      requested
-    )
+    expect(
+      resolveTaskPageOpenData(requested, {
+        activeView: 'terminal',
+        taskPageData: left,
+        taskPageLeftData: {}
+      })
+    ).toBe(requested)
   })
 
   it('reopens an empty page when nothing was left open', () => {
-    expect(resolveTaskPageOpenData({}, { activeView: 'settings', taskPageData: {} })).toEqual({})
+    expect(
+      resolveTaskPageOpenData(
+        {},
+        { activeView: 'settings', taskPageData: {}, taskPageLeftData: {} }
+      )
+    ).toEqual({})
+  })
+
+  it('resumes what the page showed when it was closed', () => {
+    expect(
+      resolveTaskPageOpenData(
+        {},
+        { activeView: 'terminal', taskPageData: {}, taskPageLeftData: left }
+      )
+    ).toMatchObject({ taskSource: 'gitlab', openGitLabWorkItem: mergeRequest })
   })
 })
