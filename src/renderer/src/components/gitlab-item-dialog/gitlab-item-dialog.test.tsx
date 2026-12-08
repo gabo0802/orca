@@ -7,10 +7,18 @@ import { forgetGitLabItemDialogMemory } from './gitlab-item-dialog-memory'
 
 const api = vi.hoisted(() => ({
   workItemDetails: vi.fn(),
+  // The early MR-only read (summaryOnly); by default it never answers, so tests see only the full read.
+  summaryDetails: vi.fn((): Promise<unknown> => new Promise(() => {})),
   listLabels: vi.fn(async () => []),
   updateMR: vi.fn()
 }))
-vi.mock('@/runtime/repository-gitlab/gitlab-owner-api', () => ({ gitLabApiFor: () => api }))
+vi.mock('@/runtime/repository-gitlab/gitlab-owner-api', () => ({
+  gitLabApiFor: () => ({
+    ...api,
+    workItemDetails: (args: { summaryOnly?: boolean }) =>
+      args.summaryOnly ? api.summaryDetails() : api.workItemDetails(args)
+  })
+}))
 
 afterEach(() => {
   cleanup()
@@ -93,4 +101,39 @@ it('reopens a merge request on its last tab with the details it showed, then ref
     'true'
   )
   expect(api.workItemDetails).toHaveBeenCalledTimes(2)
+})
+
+it('shows the description from the merge request alone while comments and files still load', async () => {
+  const full = Promise.withResolvers<unknown>()
+  api.workItemDetails.mockReturnValue(full.promise)
+  api.summaryDetails.mockResolvedValue({
+    item: mergeRequest(4),
+    body: 'Retries the payment call.',
+    comments: [],
+    partial: true
+  })
+  render(dialog(mergeRequest(4)))
+
+  expect(await screen.findByText('Retries the payment call.')).toBeTruthy()
+  openTab(/Conversation/)
+  // Comments are still loading, so the tab must not claim there are none.
+  expect(screen.queryByText('No comments yet.')).toBeNull()
+
+  await act(async () =>
+    full.resolve({ item: mergeRequest(4), body: 'Retries the payment call.', comments: [] })
+  )
+  expect(await screen.findByText('No comments yet.')).toBeTruthy()
+})
+
+it('shows the load error instead of a summary whose full read failed', async () => {
+  api.workItemDetails.mockResolvedValue(null)
+  api.summaryDetails.mockResolvedValue({
+    item: mergeRequest(5),
+    body: 'Partial body',
+    comments: [],
+    partial: true
+  })
+  render(dialog(mergeRequest(5)))
+  expect(await screen.findByText('Could not load this item. Refresh to try again.')).toBeTruthy()
+  expect(screen.queryByText('Partial body')).toBeNull()
 })

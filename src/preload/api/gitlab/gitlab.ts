@@ -93,6 +93,7 @@ export const glApi = {
       includeReviewDetails?: boolean
       background?: boolean
       projectRef?: unknown
+      summaryOnly?: boolean
     }
   ) => ipcRenderer.invoke('gitlab:workItemDetails', args),
 

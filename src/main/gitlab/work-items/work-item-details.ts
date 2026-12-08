@@ -1,16 +1,12 @@
-import type {
-  GitLabAssignableUser,
-  GitLabWorkItem,
-  GitLabWorkItemDetails
-} from '../../../shared/gitlab/gitlab-types'
+import type { GitLabWorkItem, GitLabWorkItemDetails } from '../../../shared/gitlab/gitlab-types'
 import type { IssueSourcePreference } from '../../../shared/repository/repo-types'
+import { mapIssueToWorkItem } from '../requests/gitlab-response-mapping'
 import {
-  derivePipelineStatus,
-  mapIssueToWorkItem,
-  mapMRToWorkItem,
-  settleManualPipelineStatus
-} from '../requests/gitlab-response-mapping'
-import { mapGitLabUser, type GitLabRawUser } from '../projects/gitlab-assignable-user-mapping'
+  headPipelineId,
+  reviewersFromReply,
+  summarizeMergeRequestReply,
+  type GitLabRawMR
+} from './merge-request-reply-summary'
 import { encodedProject } from '../projects/project-path-encoding'
 import { fetchDiscussionComments } from '../merge-requests/mr-discussion-notes'
 import { fetchMRFiles } from '../merge-requests/mr-file-diffs'
@@ -20,7 +16,6 @@ import {
 } from '../merge-requests/mr-reviewers-and-approvals'
 import { fetchPipelineJobs } from '../pipelines/pipeline-job-graph'
 import { GitLabIncompletePaginationError } from '../requests/gitlab-paginated-list'
-import { gitLabRunTimes } from '../pipelines/gitlab-run-times'
 import { acquire, release } from '../requests/glab-request-admission'
 import { getGlabKnownHosts, type LocalGitExecOptions } from '../projects/gitlab-known-host-probe'
 import { glabHostnameArgs, glabRepoExecOptions } from '../projects/gitlab-project-ref-resolution'
@@ -33,25 +28,6 @@ type GitLabRawIssue = Parameters<typeof mapIssueToWorkItem>[0] & {
   assignees?: { username?: string | null }[] | null
 }
 
-type GitLabRawPipeline = {
-  id?: number
-  status?: string
-  web_url?: string | null
-  sha?: string | null
-  ref?: string | null
-  started_at?: string | null
-  finished_at?: string | null
-}
-
-type GitLabRawMR = Parameters<typeof mapMRToWorkItem>[0] & {
-  description?: string | null
-  sha?: string
-  diff_refs?: { base_sha?: string; head_sha?: string; start_sha?: string } | null
-  head_pipeline?: GitLabRawPipeline | null
-  pipeline?: GitLabRawPipeline | null
-  reviewers?: GitLabRawUser[] | null
-}
-
 /** Return null for unresolved/unloadable items; include discussion, pipeline and optional review metadata. */
 export async function getWorkItemDetails(
   repoPath: string,
@@ -61,7 +37,11 @@ export async function getWorkItemDetails(
   connectionId?: string | null,
   projectRefOverride?: ProjectRef | null,
   localGitOptions: LocalGitExecOptions = {},
-  options: { includeReviewDetails?: boolean; markViewerComments?: boolean } = {}
+  options: {
+    includeReviewDetails?: boolean
+    markViewerComments?: boolean
+    summaryOnly?: boolean
+  } = {}
 ): Promise<GitLabWorkItemDetails | null> {
   // Retain the list row's selected project to avoid same-number fork/upstream collisions.
   const projectRef =
@@ -89,6 +69,9 @@ export async function getWorkItemDetails(
         localGitOptions,
         options.markViewerComments !== false
       )
+    }
+    if (options.summaryOnly) {
+      return await fetchMRSummary(repoPath, projectRef, iid, connectionId, localGitOptions)
     }
     return await fetchMRDetails(repoPath, projectRef, iid, connectionId, localGitOptions, options)
   } catch {
@@ -142,6 +125,31 @@ async function fetchIssueDetails(
   }
 }
 
+// Fork: the MR reply alone, so the dialog can show the description while the other reads finish.
+async function fetchMRSummary(
+  repoPath: string,
+  projectRef: ProjectRef,
+  iid: number,
+  connectionId?: string | null,
+  localGitOptions: LocalGitExecOptions = {}
+): Promise<GitLabWorkItemDetails> {
+  const { stdout } = await glabExecFileAsync(
+    [
+      'api',
+      ...glabHostnameArgs(projectRef, connectionId),
+      `projects/${encodedProject(projectRef.path)}/merge_requests/${iid}`
+    ],
+    glabRepoExecOptions(repoPath, connectionId, localGitOptions)
+  )
+  const mrRaw: GitLabRawMR = JSON.parse(stdout)
+  return {
+    ...summarizeMergeRequestReply(mrRaw, projectRef),
+    comments: [],
+    reviewers: reviewersFromReply(mrRaw),
+    partial: true
+  }
+}
+
 async function fetchMRDetails(
   repoPath: string,
   projectRef: ProjectRef,
@@ -172,7 +180,7 @@ async function fetchMRDetails(
     options.markViewerComments ?? options.includeReviewDetails !== false
   )
   const pipelineJobsRequest = mrRequest.then((mrRaw) => {
-    const pipelineId = (mrRaw.head_pipeline ?? mrRaw.pipeline)?.id
+    const pipelineId = headPipelineId(mrRaw)
     return typeof pipelineId === 'number'
       ? fetchPipelineJobs(repoPath, projectRef, pipelineId, connectionId, localGitOptions).catch(
           (error: unknown) => {
@@ -191,13 +199,7 @@ async function fetchMRDetails(
     includeReviewDetails
       ? fetchMRReviewers(repoPath, projectRef, iid, connectionId, localGitOptions).catch(() =>
           // The MR reply's own reviewer list stands in; never rejects, so a failed MR read stays its own error.
-          mrRequest.then(
-            (mrRaw) =>
-              (mrRaw.reviewers ?? [])
-                .map(mapGitLabUser)
-                .filter((u): u is GitLabAssignableUser => !!u),
-            () => []
-          )
+          mrRequest.then(reviewersFromReply, () => [])
         )
       : [],
     includeReviewDetails
@@ -215,35 +217,10 @@ async function fetchMRDetails(
     pipelineJobsRequest,
     reviewRequest
   ])
-  const item: Omit<GitLabWorkItem, 'repoId'> = (() => {
-    const full = mapMRToWorkItem(mrRaw, projectRef.path, projectRef)
-    const { repoId: _repoId, ...rest } = full
-    return rest
-  })()
-  const rawPipeline = mrRaw.head_pipeline ?? mrRaw.pipeline
-  const pipelineId = rawPipeline?.id
   return {
-    item,
-    body: mrRaw.description ?? '',
+    ...summarizeMergeRequestReply(mrRaw, projectRef),
     comments,
-    headSha: mrRaw.sha,
-    baseSha: mrRaw.diff_refs?.base_sha,
-    startSha: mrRaw.diff_refs?.start_sha,
     files,
-    ...(typeof pipelineId === 'number'
-      ? {
-          pipeline: {
-            id: pipelineId,
-            status: rawPipeline?.status ?? '',
-            // The MR aggregate's own rule on this same reply, so both read one verdict.
-            checkStatus: settleManualPipelineStatus(mrRaw, derivePipelineStatus(rawPipeline)),
-            webUrl: rawPipeline?.web_url ?? null,
-            ...(rawPipeline?.sha ? { sha: rawPipeline.sha } : {}),
-            ...(rawPipeline?.ref ? { ref: rawPipeline.ref } : {}),
-            ...(rawPipeline ? gitLabRunTimes(rawPipeline) : {})
-          }
-        }
-      : {}),
     ...(pipelineJobs !== undefined ? { pipelineJobs } : {}),
     reviewers,
     ...(approvalState ? { approvalState } : {})

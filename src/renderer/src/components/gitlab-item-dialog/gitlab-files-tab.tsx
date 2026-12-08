@@ -23,7 +23,7 @@ export function GitLabFilesTab({ item, state, reviewActions, repoSelector }: Pro
   return (
     <TabsContent value="files" className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col border-t border-border">
-        {loading && !details ? (
+        {loading && (!details || details.partial) ? (
           <div className="flex items-center justify-center py-12">
             <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
           </div>

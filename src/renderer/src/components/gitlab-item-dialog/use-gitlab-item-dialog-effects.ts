@@ -5,6 +5,33 @@ import type { GitLabWorkItem, GitLabWorkItemDetails } from '../../../../shared/g
 import type { GitLabDialogRepoSelector } from './gitlab-item-dialog-types'
 import type { GitLabItemDialogState } from './use-gitlab-item-dialog-state'
 
+function withoutPartialDetails(shown: GitLabWorkItemDetails | null): GitLabWorkItemDetails | null {
+  return shown?.partial ? null : shown
+}
+
+/**
+ * Fork: the MR reply alone usually lands well before comments, pipeline jobs and files, so it shows first.
+ * It only fills an empty dialog: details already showing (remembered, or the full read) are never replaced.
+ */
+function showMergeRequestSummary(
+  item: GitLabWorkItem,
+  repoSelector: GitLabDialogRepoSelector,
+  setDetails: GitLabItemDialogState['setDetails'],
+  isStale: () => boolean
+): void {
+  gitLabApiFor(repoSelector)
+    .workItemDetails({ ...repoSelector, iid: item.number, type: 'mr', summaryOnly: true })
+    .then(
+      (summary) => {
+        if (summary && !isStale()) {
+          setDetails((shown) => shown ?? summary)
+        }
+      },
+      // The full read reports failures; a missing summary only means waiting for it.
+      () => {}
+    )
+}
+
 export function useGitLabItemDetailsEffect(
   item: GitLabWorkItem | null,
   repoSelector: GitLabDialogRepoSelector | null,
@@ -22,6 +49,9 @@ export function useGitLabItemDetailsEffect(
     let stale = false
     setLoading(true)
     setError(null)
+    if (item.type === 'mr') {
+      showMergeRequestSummary(item, repoSelector, setDetails, () => stale)
+    }
     void gitLabApiFor(repoSelector)
       .workItemDetails({ ...repoSelector, iid: item.number, type: item.type })
       .then((data) => {
@@ -29,6 +59,8 @@ export function useGitLabItemDetailsEffect(
           return
         }
         if (!data) {
+          // A summary shown meanwhile would leave its tabs empty; the error shows instead.
+          setDetails(withoutPartialDetails)
           // Main returns null for any failed read, not only a missing item.
           setError(
             translate(
@@ -42,6 +74,7 @@ export function useGitLabItemDetailsEffect(
       })
       .catch((err) => {
         if (!stale) {
+          setDetails(withoutPartialDetails)
           setError(err instanceof Error ? err.message : String(err))
         }
       })
