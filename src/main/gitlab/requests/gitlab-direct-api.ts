@@ -24,6 +24,7 @@ export type DirectApiOptions = {
   signal?: AbortSignal
   timeout?: number
   encoding?: string
+  maxBuffer?: number
 }
 
 const DEFAULT_TIMEOUT_MS = 30_000
@@ -53,12 +54,15 @@ export async function runDirectGitLabApi(
     !enabled ||
     process.env.ORCA_GITLAB_DIRECT_API === '0' ||
     options.wslDistro ||
-    (options.encoding !== undefined && !/^utf-?8$/i.test(options.encoding))
+    (options.encoding !== undefined && !/^(?:utf-?8|latin1)$/i.test(options.encoding))
   ) {
     return null
   }
   const request = parseDirectApiArgs(args)
-  const host = request ? hostFor(request.hostname, options) : null
+  // latin1 asks for raw bytes (an attachment), which only a REST read returns.
+  const bytes = options.encoding === 'latin1'
+  const host =
+    request && !(bytes && request.kind !== 'rest') ? hostFor(request.hostname, options) : null
   if (!request || !host) {
     return null
   }
@@ -75,18 +79,24 @@ export async function runDirectGitLabApi(
         method: request.kind === 'rest' ? 'GET' : 'POST',
         headers: {
           Authorization: `Bearer ${access.token}`,
-          Accept: 'application/json',
+          Accept: bytes ? '*/*' : 'application/json',
           ...(request.kind === 'graphql' ? { 'Content-Type': 'application/json' } : {})
         },
         ...(request.kind === 'graphql' ? { body: JSON.stringify({ query: request.query }) } : {}),
         signal: options.signal ? AbortSignal.any([options.signal, deadline]) : deadline
       }
     )
-    const body = await response.text()
+    const body = bytes
+      ? Buffer.from(await response.arrayBuffer()).toString('latin1')
+      : await response.text()
     if (response.status === 401) {
       forgetRejectedGitLabToken(host)
     }
-    if (!response.ok || (request.kind === 'graphql' && graphqlReplyHasErrors(body))) {
+    if (
+      !response.ok ||
+      (options.maxBuffer !== undefined && body.length > options.maxBuffer) ||
+      (request.kind === 'graphql' && graphqlReplyHasErrors(body))
+    ) {
       finishTiming(false)
       return null
     }
