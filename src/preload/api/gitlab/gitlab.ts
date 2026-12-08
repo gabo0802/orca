@@ -33,6 +33,8 @@ export const glApi = {
       query?: string
       involvement?: GitLabMRInvolvement
       draft?: GitLabMRDraftFilter
+      /** Fork: rows only, without the MR board's pipeline, approval and size columns. */
+      skipInsights?: boolean
     }
   ) => ipcRenderer.invoke('gitlab:listMRs', args),
 

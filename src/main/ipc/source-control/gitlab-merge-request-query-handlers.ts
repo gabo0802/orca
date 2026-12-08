@@ -94,6 +94,7 @@ export function registerGitLabMergeRequestQueryHandlers(
         query?: string
         involvement?: GitLabMRInvolvement
         draft?: GitLabMRDraftFilter
+        skipInsights?: boolean
       }
     ) => {
       const repo = assertRegisteredRepo(args, store)
@@ -111,7 +112,8 @@ export function registerGitLabMergeRequestQueryHandlers(
         localGitOptionArgs(store, repo)[0] ?? {},
         {
           involvement: normalizeGitLabMRInvolvement(args.involvement),
-          draft: normalizeGitLabMRDraftFilter(args.draft)
+          draft: normalizeGitLabMRDraftFilter(args.draft),
+          skipInsights: args.skipInsights === true
         }
       )
     }

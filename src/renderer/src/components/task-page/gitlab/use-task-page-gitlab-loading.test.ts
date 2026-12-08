@@ -1,15 +1,22 @@
 // @vitest-environment happy-dom
 import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { GitLabWorkItem } from '../../../../../shared/gitlab/gitlab-types'
+import type {
+  GitLabMRListInsights,
+  GitLabWorkItem
+} from '../../../../../shared/gitlab/gitlab-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { forgetGitLabListMemory } from './gitlab-list-memory'
 import { useTaskPageGitLabLoading } from './use-task-page-gitlab-loading'
+import { readMRBoardPrefs, setMRBoardPrefs } from './mr-board/gitlab-mr-board-store'
 
 const api = vi.hoisted(() => ({ listMRs: vi.fn() }))
 vi.mock('@/runtime/repository-gitlab/gitlab-owner-api', () => ({ gitLabApiFor: () => api }))
 
+const fullReads = () => api.listMRs.mock.calls.filter(([args]) => !args.skipInsights).length
+
 afterEach(() => {
+  setMRBoardPrefs({ ...readMRBoardPrefs(), pipeline: 'any', approval: 'any', sort: 'updated' })
   forgetGitLabListMemory()
   vi.clearAllMocks()
 })
@@ -85,7 +92,9 @@ it('shows the rows a list query showed last while it loads again', async () => {
     expect.objectContaining({ id: 'gitlab-mr-7', repoId: 'repo-1' })
   ])
   expect(second.setGitlabLoading).toHaveBeenLastCalledWith(true)
-  expect(api.listMRs).toHaveBeenCalledTimes(2)
+  // Two full reads; the first load also ran a rows-first preview, the second showed the remembered rows instead.
+  expect(fullReads()).toBe(2)
+  expect(api.listMRs.mock.calls.filter(([args]) => args.skipInsights)).toHaveLength(1)
 })
 
 it('starts from an empty list when the last load of that query failed', async () => {
@@ -101,4 +110,55 @@ it('starts from an empty list when the last load of that query failed', async ()
   api.listMRs.mockReturnValue(new Promise(() => {}))
   const second = mountList()
   expect(second.setGitlabItems).not.toHaveBeenCalled()
+})
+
+const insights: GitLabMRListInsights = {
+  pipeline: 'success',
+  approvalsRequired: 1,
+  approvalsGiven: 1,
+  approvedByViewer: false,
+  viewerIsReviewer: false,
+  viewerIsAuthor: false,
+  additions: 10,
+  deletions: 2,
+  files: 1
+}
+
+function answerPreviewFirst() {
+  const full = Promise.withResolvers<unknown>()
+  api.listMRs.mockImplementation(async (args: { skipInsights?: boolean }) =>
+    args.skipInsights ? { items: [mergeRequest], totalCount: 1, totalPages: 1 } : full.promise
+  )
+  return () =>
+    full.resolve({
+      items: [{ ...mergeRequest, listInsights: insights }],
+      totalCount: 1,
+      totalPages: 1
+    })
+}
+
+it('shows merge request rows before the board columns, then the full rows', async () => {
+  const finishFullRead = answerPreviewFirst()
+  const list = mountList()
+  await waitFor(() => expect(list.setGitlabItems).toHaveBeenCalled())
+  // The preview's rows: the full read is still pending, so they carry no board columns yet.
+  const [previewRows] = list.setGitlabItems.mock.calls[0]
+  expect(previewRows).toEqual([expect.objectContaining({ id: 'gitlab-mr-7', repoId: 'repo-1' })])
+  expect(previewRows[0].listInsights).toBeUndefined()
+  finishFullRead()
+  await waitFor(() =>
+    expect(list.setGitlabItems).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: 'gitlab-mr-7', listInsights: insights })
+    ])
+  )
+})
+
+it('waits for the columns while a pipeline filter or the size sort needs them', async () => {
+  setMRBoardPrefs({ ...readMRBoardPrefs(), pipeline: 'failed' })
+  const finishFullRead = answerPreviewFirst()
+  const list = mountList()
+  finishFullRead()
+  await waitFor(() => expect(list.setGitlabLoading).toHaveBeenLastCalledWith(false))
+  expect(api.listMRs.mock.calls.filter(([args]) => args.skipInsights)).toHaveLength(0)
+  expect(list.setGitlabItems).toHaveBeenCalledTimes(1)
 })

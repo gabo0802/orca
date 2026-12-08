@@ -74,7 +74,11 @@ export async function listMergeRequests(
   query?: string,
   connectionId?: string | null,
   localGitOptions: LocalGitExecOptions = {},
-  { involvement, draft }: { involvement?: GitLabMRInvolvement; draft?: GitLabMRDraftFilter } = {}
+  {
+    involvement,
+    draft,
+    skipInsights
+  }: { involvement?: GitLabMRInvolvement; draft?: GitLabMRDraftFilter; skipInsights?: boolean } = {}
 ): Promise<ListMergeRequestsResult> {
   const knownHosts = await getGlabKnownHosts(connectionId, localGitOptions)
   // Resolve the same preference-selected project as issue listings.
@@ -193,12 +197,11 @@ export async function listMergeRequests(
     const headerTotalCount = parseGlabPaginationHeader(headers['x-total'], 0)
     // GitLab omits both totals past 10,000 rows and proxies can strip them; a full page advertises one more probe.
     const probedTotalPages = data.length < perPage ? page : page + 1
-    const items = await addMergeRequestListInsights(
-      data.map((d) => mapMRToWorkItem(d, repoId, projectRef)),
-      projectRef,
-      hostArgs,
-      execOptions
-    )
+    const rows = data.map((d) => mapMRToWorkItem(d, repoId, projectRef))
+    // Fork: a rows-first preview skips the board's columns; the full list read adds them.
+    const items = skipInsights
+      ? rows
+      : await addMergeRequestListInsights(rows, projectRef, hostArgs, execOptions)
     return {
       items,
       page,
