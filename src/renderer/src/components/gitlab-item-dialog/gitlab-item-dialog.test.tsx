@@ -12,6 +12,8 @@ const api = vi.hoisted(() => ({
   listLabels: vi.fn(async () => []),
   updateMR: vi.fn()
 }))
+// These tests never open Files; the real diff viewer loads Monaco, whose clipboard service rejects on test clicks.
+vi.mock('./files/gitlab-files-combined-diff', () => ({ GitLabFilesCombinedDiff: () => null }))
 vi.mock('@/runtime/repository-gitlab/gitlab-owner-api', () => ({
   gitLabApiFor: () => ({
     ...api,
