@@ -7,6 +7,7 @@ import { isHostCommandMissing } from './github-cli-host-fallback'
 import { execFileCaptureToTermination } from '../process-capture/exec-file-capture'
 import { logHostedCliDeadlineKill } from './hosted-cli-deadline-log'
 import type { GitExecOptions } from '../git-exec-options'
+import { startGitLabCallTiming } from '../../../gitlab/requests/gitlab-call-timing-log'
 import { argsLookIdempotent } from './gh-idempotency'
 import {
   isTransientGhError,
@@ -50,6 +51,22 @@ export function redirectPortedHostnameToEnv(
 export async function glabExecFileAsync(
   args: string[],
   options: GlabExecOptions = {}
+): Promise<{ stdout: string; stderr: string }> {
+  // Fork: time every call so a slow load shows whether glab's startup or the server is the cost.
+  const finishTiming = startGitLabCallTiming('glab', args)
+  try {
+    const result = await runGlab(args, options)
+    finishTiming(true)
+    return result
+  } catch (err) {
+    finishTiming(false)
+    throw err
+  }
+}
+
+async function runGlab(
+  args: string[],
+  options: GlabExecOptions
 ): Promise<{ stdout: string; stderr: string }> {
   ;({ args, options } = redirectPortedHostnameToEnv(args, options))
   // WSLENV is not extended, so wsl.exe-routed glab keeps the distro's proxy like WSL terminals.
