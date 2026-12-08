@@ -96,6 +96,8 @@ export function createRuntimeGitLabApi(transport: RuntimeGitLabTransport): GitLa
     // A remote host gates its own polls; `background` is a local IPC hint only.
     workItemDetails: ({ repoOwnerExecutionHostId: _owner, background: _background, ...args }) =>
       route<GitLabApiResult<'workItemDetails'>>(GITLAB_WEB_RPC_METHODS.workItemDetails, args),
+    // Remote runtimes do not serve attachments yet; the image falls back to its link.
+    uploadImage: () => Promise.resolve(null),
     closeMR: (args) =>
       route<GitLabApiResult<'closeMR'>>(GITLAB_WEB_RPC_METHODS.closeMR, {
         ...args,

@@ -93,6 +93,9 @@ export const glApi = {
     }
   ) => ipcRenderer.invoke('gitlab:workItemDetails', args),
 
+  uploadImage: (args: GitLabRepoSelectorArgs & { path: string; projectRef?: unknown }) =>
+    ipcRenderer.invoke('gitlab:uploadImage', args),
+
   closeMR: (
     args: GitLabRepoSelectorArgs & {
       iid: number
