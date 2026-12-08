@@ -18,6 +18,7 @@ import { isGitLabIssueFilter, isGitLabMRFilter } from '../task-page-source-conte
 import { gitLabListQueryKey } from './gitlab-list-query-key'
 import { recordMRFirstPages, type MRRepoPage } from './mr-board/gitlab-mr-pagination-store'
 import { fetchGitLabMRFirstPage } from './mr-board/fetch-gitlab-mr-first-page'
+import { rememberCompleteGitLabList, showRememberedGitLabList } from './gitlab-list-memory'
 
 // Leave headroom below the runtime RPC foreground concurrency of eight for sidebar and other callers.
 export const GITLAB_TASK_FETCH_CONCURRENCY = 6
@@ -127,6 +128,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
     const capabilityChecks: GitLabCapabilityChecks = new Map()
     setGitlabLoading(true)
     setGitlabError(null)
+    showRememberedGitLabList(currentListQueryKey, setGitlabItems, setGitlabListQueryKey)
     const fetchItems =
       gitlabView === 'issues'
         ? (repo: (typeof eligibleRepos)[0]) => {
@@ -224,6 +226,7 @@ export function useTaskPageGitLabLoading<Model extends GitLabLoadingInput>(model
         }
         setGitlabItems(merged)
         setGitlabListQueryKey(currentListQueryKey)
+        rememberCompleteGitLabList(currentListQueryKey, merged, errs)
         // Show failures only when no usable rows remain; mixed selections may include non-GitLab repos.
         if (errs.length > 0 && merged.length === 0) {
           setGitlabError(errs[0])
