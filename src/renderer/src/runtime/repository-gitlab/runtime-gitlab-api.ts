@@ -109,8 +109,17 @@ export function createRuntimeGitLabApi(transport: RuntimeGitLabTransport): GitLa
     todos: (args) => route<GitLabApiResult<'todos'>>(GITLAB_WEB_RPC_METHODS.todos, args),
     // Why: the owner guard names a host as this client sees it; the server resolves the repo itself.
     // A remote host gates its own polls; `background` is a local IPC hint only.
-    workItemDetails: ({ repoOwnerExecutionHostId: _owner, background: _background, ...args }) =>
-      route<GitLabApiResult<'workItemDetails'>>(GITLAB_WEB_RPC_METHODS.workItemDetails, args),
+    workItemDetails: async ({
+      repoOwnerExecutionHostId: _owner,
+      background: _background,
+      ...args
+    }) => {
+      if (args.summaryOnly) {
+        // Fork: the early summary is read locally only; remote servers answer the full read alone.
+        throw new Error('A merge request summary is not available from a remote server.')
+      }
+      return route<GitLabApiResult<'workItemDetails'>>(GITLAB_WEB_RPC_METHODS.workItemDetails, args)
+    },
     closeMR: (args) =>
       route<GitLabApiResult<'closeMR'>>(GITLAB_WEB_RPC_METHODS.closeMR, {
         ...args,

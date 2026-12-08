@@ -79,3 +79,28 @@ it('starts every merge request read at once and only the pipeline jobs wait for 
     reviewers: [expect.objectContaining({ username: 'sample-reviewer' })]
   })
 })
+
+it('reads only the merge request for an early summary and marks it partial', async () => {
+  const summary = getWorkItemDetails(
+    '/repo',
+    7,
+    'mr',
+    undefined,
+    null,
+    project,
+    {},
+    {
+      summaryOnly: true
+    }
+  )
+  await vi.waitFor(() => expect(seams.started).toEqual(['merge request']))
+  seams.releaseMergeRequest()
+  expect(await summary).toMatchObject({
+    body: 'Retries the payment call.',
+    comments: [],
+    pipeline: { id: 41 },
+    reviewers: [expect.objectContaining({ username: 'sample-reviewer' })],
+    partial: true
+  })
+  expect(seams.started).toEqual(['merge request'])
+})

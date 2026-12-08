@@ -112,6 +112,8 @@ export type GitLabApi = {
       /** A checks-panel poll: refused rather than booting a stopped WSL distro. */
       background?: boolean
       projectRef?: GitLabProjectRef | null
+      /** Fork: the MR reply alone (details marked partial), so the dialog can show it early. */
+      summaryOnly?: boolean
     }
   ) => Promise<GitLabWorkItemDetails | null>
   closeMR: (

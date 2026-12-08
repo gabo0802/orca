@@ -19,7 +19,8 @@ export function useGitLabItemDialogState(itemId: string | null, detailsOwner: st
     setDetails(recallGitLabDetails(detailsOwner))
   }
   useEffect(() => {
-    if (details) {
+    // A summary still loading its comments and files must not stand in for the full details next time.
+    if (details && !details.partial) {
       rememberGitLabDetails(shownOwner, details)
     }
   }, [details, shownOwner])

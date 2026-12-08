@@ -63,6 +63,8 @@ export function registerGitLabWorkItemHandlers(
         /** A checks-panel poll: refused rather than booting a stopped WSL distro (E9). */
         background?: boolean
         projectRef?: ProjectRef | null
+        /** Fork: the MR reply alone, so the dialog can show it while the full read runs. */
+        summaryOnly?: boolean
       }
     ) => {
       const repo = assertRegisteredRepo(args, store)
@@ -77,7 +79,11 @@ export function registerGitLabWorkItemHandlers(
           args.projectRef,
           localGitOptions,
           // Only the phone reads viewerDidAuthor, so desktop skips the `glab api user` lookup.
-          { includeReviewDetails: args.includeReviewDetails, markViewerComments: false }
+          {
+            includeReviewDetails: args.includeReviewDetails,
+            markViewerComments: false,
+            summaryOnly: args.summaryOnly === true
+          }
         )
       return args.background
         ? guardWslUncPathAccess(repo.path, read, { wslDistro: localGitOptions.wslDistro })

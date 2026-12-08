@@ -339,6 +339,8 @@ export type GitLabWorkItemDetails = {
   participants?: GitLabAssignableUser[]
   /** Issue-only — usernames of current assignees. */
   assignees?: string[]
+  /** Fork: only the MR reply so far; comments, files, pipeline jobs and approvals are still loading. */
+  partial?: true
 }
 
 export type GitLabIssueUpdate = {

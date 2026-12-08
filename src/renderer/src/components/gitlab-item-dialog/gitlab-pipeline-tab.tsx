@@ -34,7 +34,7 @@ export function GitLabPipelineTab({ item, state, pipelineActions }: Props) {
   const PipelineIcon = CHECK_ICON[pipelineCheck?.conclusion ?? 'neutral'] ?? CircleDashed
   return (
     <TabsContent value="pipeline" className="mt-0">
-      {loading && !details ? (
+      {loading && (!details || details.partial) ? (
         <div className="flex items-center justify-center py-12">
           <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
         </div>

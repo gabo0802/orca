@@ -18,7 +18,7 @@ export function GitLabConversationTab({ item, state, reviewActions }: Props) {
   const isMR = item.type === 'mr'
   return (
     <TabsContent value="conversation" className="mt-0 space-y-3">
-      {loading && !details ? (
+      {loading && (!details || details.partial) ? (
         <div className="flex items-center justify-center py-12">
           <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
         </div>
