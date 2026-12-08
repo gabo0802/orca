@@ -144,3 +144,33 @@ it('never reads directly without a token glab can show', async () => {
   expect(await runDirectGitLabApi(['api', '--hostname', HOST, MR_PATH], {}, noToken)).toBeNull()
   expect(fetch).not.toHaveBeenCalled()
 })
+
+it('returns raw bytes for latin1 reads, within maxBuffer', async () => {
+  const image = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x80, 0xff])
+  fetch.mockImplementation(async () => new Response(image, { status: 200 }))
+  rememberLocalGitLabRepoHost('/repo', HOST)
+  const uploadPath = 'projects/acme%2Fweb-app/uploads/0123456789abcdef0123456789abcdef/a.png'
+
+  const result = await runDirectGitLabApi(
+    ['api', uploadPath],
+    { cwd: '/repo', encoding: 'latin1' },
+    readConfig
+  )
+
+  expect(Buffer.from(result?.stdout ?? '', 'latin1').equals(image)).toBe(true)
+  expect(fetch.mock.calls[0]?.[1]?.headers).toMatchObject({ Accept: '*/*' })
+  expect(
+    await runDirectGitLabApi(
+      ['api', uploadPath],
+      { cwd: '/repo', encoding: 'latin1', maxBuffer: 3 },
+      readConfig
+    )
+  ).toBeNull()
+  expect(
+    await runDirectGitLabApi(
+      ['api', 'graphql', '-f', 'query={ currentUser { id } }'],
+      { cwd: '/repo', encoding: 'latin1' },
+      readConfig
+    )
+  ).toBeNull()
+})
