@@ -21,8 +21,8 @@ describe('remarkGitLabEmojiShortcodes', () => {
   it('replaces known shortcodes in text and leaves code, unknown names and times alone', () => {
     expect(
       transformedValues(
-        'Ready :white_check_mark: :tada::+1: at 10:30:45 :not_an_emoji: `:tada:`\n\n```\n:tada:\n```'
+        'Ready :white_check_mark: :tada::+1: at 10:30:45 or 10:30:tada: :not_an_emoji: `:tada:`\n\n```\n:tada:\n```'
       )
-    ).toEqual(['Ready ✅ 🎉👍 at 10:30:45 :not_an_emoji: ', ':tada:', ':tada:'])
+    ).toEqual(['Ready ✅ 🎉👍 at 10:30:45 or 10:30🎉 :not_an_emoji: ', ':tada:', ':tada:'])
   })
 })
