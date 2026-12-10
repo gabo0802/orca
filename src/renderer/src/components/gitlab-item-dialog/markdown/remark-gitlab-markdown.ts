@@ -1,14 +1,14 @@
 import type { Nodes, Parent, Root } from 'mdast'
-import githubShortcodes from 'emojibase-data/en/shortcodes/github.json'
+import emojiShortcodes from '../../../../../shared/text/emojibase-en-shortcodes.json'
 import { visitParents } from 'unist-util-visit-parents'
 import { absoluteGitLabUploadUrl } from '../../../../../shared/gitlab/gitlab-markdown-uploads'
 
-// GitLab names emoji like GitHub (gemoji), so `:white_check_mark:` matches GitHub's set.
+// GitLab uses gemoji names; the vendored emojibase set covers the common ones (`:white_check_mark:`, `:tada:`).
 let emojiByShortcode: ReadonlyMap<string, string> | null = null
 
 function emojiFor(shortcode: string): string | undefined {
   emojiByShortcode ??= new Map(
-    Object.entries(githubShortcodes).flatMap(([hexcode, names]) => {
+    Object.entries(emojiShortcodes).flatMap(([hexcode, names]) => {
       const emoji = hexcode
         .split('-')
         .map((codepoint) => String.fromCodePoint(Number.parseInt(codepoint, 16)))
